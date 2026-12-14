@@ -68,7 +68,8 @@ The user took design inspiration from the app **OdoKeep** (layout, record types,
 ## 3. Tech stack and architecture
 
 - Swift 5 mode, SwiftUI, **SwiftData**, **Swift Charts**, UserNotifications, LocalAuthentication.
-- **XcodeGen** (`project.yml`), **GitHub Actions** (`macos-15`, `xcodebuild`, unsigned .ipa).
+- **XcodeGen** (`project.yml`), **GitHub Actions** (`macos-15-intel`, `xcodebuild`, unsigned .ipa).
+- **Build machine rules (14 Dec 2026, commit `5b8428b`):** XcodeGen is downloaded as the official ready-made release zip, version set once in `build.yml` as `XCODEGEN_VERSION` (currently `2.49.0`; change it there to update), and the step checks `xcodegen --version`. Do not use `brew install` for build tools: Homebrew no longer ships ready-made packages for Intel Macs, so it built XcodeGen from scratch (5–15 min per build). Do not switch to the Apple Silicon runner (`macos-15`): on 2 Nov 2026 it never got a machine in 15 minutes (Hush hit the same on 4 Nov). The repo is public, so builds don't use monthly minutes. A full build takes about 3.7 min.
 - Deployment target **iOS 17.0**, bundle id `com.personal.scooterlog`, iPhone only, portrait, light.
 - No third-party packages. No bundled fonts.
 
@@ -221,7 +222,7 @@ Sources for the Piaggio schedule (Liberty 125–150 iGet):
 ### Normal path (no Mac): GitHub Actions
 1. On a Windows PC, create a **public** GitHub repository.
 2. Upload **all** files from the project folder, including the hidden-looking `.github/workflows/build.yml` and the `ScooterLog/` folder (drag the contents of the unzipped folder into the repo's "Add file → Upload files" page, then commit).
-3. Open the repo's **Actions** tab. The **Build IPA** workflow starts by itself (about 5–10 minutes). It can also be started manually with "Run workflow".
+3. Open the repo's **Actions** tab. The **Build IPA** workflow starts by itself (about 4 minutes). It can also be started manually with "Run workflow".
 4. On success, open the run, download the artifact **ScooterLog-ipa**, unzip it, and upload `ScooterLog.ipa` to **Signulous**; install on the iPhone.
 5. On failure, download the artifact **build-log** (or copy the red error lines) and send it to Claude.
 

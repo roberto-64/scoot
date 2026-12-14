@@ -2,6 +2,10 @@
 
 Newest first. Dates are 2 and 3 November 2026.
 
+## Build machine change (14 Dec 2026, no new app build)
+
+- `.github/workflows/build.yml` only (commit `5b8428b`): the `Install XcodeGen` step no longer runs `brew install xcodegen`; it downloads the official XcodeGen release zip (`XCODEGEN_VERSION: '2.49.0'`, same version as before) and checks `xcodegen --version`. Reason: Homebrew stopped making ready-made packages for Intel Macs, so XcodeGen was being built from scratch (5–15 min). Runner stays `macos-15-intel` (the Apple Silicon one never got a machine on 2 Nov). Test run 49305610367 succeeded in 3.7 min, XcodeGen step 1 s. Same app as build 27, nothing to install. App code, design, build number and data storage (`Scoot.store`) untouched.
+
 ## Build 27
 
 Version 1.4 (27). Fixes from a bug hunt of the recent changes (19 Nov 2026).
