@@ -11,8 +11,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      # Download XcodeGen ready-made from its official GitHub release instead of
+      # "brew install xcodegen": Homebrew no longer has ready-made packages for
+      # Intel Macs, so it built XcodeGen from scratch (5+ minutes every build).
+      - name: Install XcodeGen (ready-made download)
+        env:
+          XCODEGEN_VERSION: '2.49.0'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          BIN="$(find "$RUNNER_TEMP/xcodegen" -type f -name xcodegen -perm -u+x | head -1)"
+          if [ -z "$BIN" ]; then
+            echo "::error::xcodegen not found in the downloaded zip"
+            exit 1
+          fi
+          echo "$(dirname "$BIN")" >> "$GITHUB_PATH"
+          "$BIN" --version
 
       - name: Generate Xcode project
         run: xcodegen generate
