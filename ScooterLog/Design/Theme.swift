@@ -118,6 +118,11 @@ enum Motion {
     static var press: Animation? {
         enabled ? .spring(response: 0.26, dampingFraction: 0.55) : nil
     }
+    /// `snap` (response 0.36, damping 0.6) that starts at the finger's speed. `velocity` is relative to the
+    /// distance left to travel (finger speed / remaining distance), as SwiftUI expects.
+    static func snap(velocity: Double) -> Animation? {
+        enabled ? .interpolatingSpring(duration: 0.36, bounce: 0.4, initialVelocity: velocity) : nil
+    }
 }
 
 enum Haptics {
@@ -139,7 +144,7 @@ enum Haptics {
     }
 }
 
-// MARK: - Effects (the only three allowed: header glow, frosted pills, card shadow)
+// MARK: - Effects (only the ones listed in DESIGN.md, "Effects")
 
 struct CardShadow: ViewModifier {
     func body(content: Content) -> some View {
@@ -431,19 +436,38 @@ struct AccentToggleStyle: ToggleStyle {
 
 /// iOS-style pill switch: large white knob with a soft shadow, light outlined track when off,
 /// accent track when on. The knob stretches while pressed.
+/// Built on `Button` (build 28): it flips only when the finger lifts on it, sliding away cancels, and a
+/// scroll that starts on it never flips it, like the system switch. VoiceOver reads "Attivo/Disattivo".
 struct SwitchControl: View {
     @Environment(\.appAccent) private var accent
     @Binding var isOn: Bool
-    @State private var pressed = false
+
+    var body: some View {
+        Button {
+            isOn.toggle()
+            Haptics.tick()
+        } label: {
+            Color.clear
+        }
+        .buttonStyle(SwitchButtonStyle(isOn: isOn, accent: accent))
+        .accessibilityValue(Text(isOn ? "Attivo" : "Disattivo"))
+    }
+}
+
+/// Draws the switch; `configuration.isPressed` drives the knob stretch.
+private struct SwitchButtonStyle: ButtonStyle {
+    let isOn: Bool
+    let accent: Color
 
     private let trackWidth: CGFloat = Space.s7
     private let trackHeight: CGFloat = Space.s4
     private let inset: CGFloat = 2
 
-    var body: some View {
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
         let knobHeight = trackHeight - inset * 2
         let knobWidth = pressed ? knobHeight + Space.s1 : knobHeight
-        ZStack(alignment: isOn ? .trailing : .leading) {
+        return ZStack(alignment: isOn ? .trailing : .leading) {
             Capsule()
                 .fill(isOn ? accent : Theme.bg)
                 .overlay(Capsule().stroke(isOn ? accent : Theme.line, lineWidth: 1))
@@ -457,19 +481,6 @@ struct SwitchControl: View {
         .animation(Motion.bounce, value: isOn)
         .animation(Motion.press, value: pressed)
         .contentShape(Rectangle())
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in if !pressed { pressed = true } }
-                .onEnded { _ in
-                    pressed = false
-                    isOn.toggle()
-                    Haptics.tick()
-                }
-        )
-        .accessibilityElement()
-        .accessibilityAddTraits(.isButton)
-        .accessibilityValue(isOn ? "On" : "Off")
-        .accessibilityAction { isOn.toggle() }
     }
 }
 

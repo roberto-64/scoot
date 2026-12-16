@@ -249,7 +249,11 @@ struct SwipeToDelete<Content: View>: View {
                         // Where the row would land if it kept moving for a moment: a flick counts.
                         let projected = raw + vx * 0.2
                         let willOpen = projected < -reveal * 0.5
-                        withAnimation(Motion.snap) {
+                        // Carry the finger's speed into the settle instead of starting from rest (build 28).
+                        let remaining = (willOpen ? -reveal : 0) - position(raw)
+                        var rel = abs(remaining) > 2 ? Double(vx / remaining) : 0
+                        rel = min(max(rel, -40), 40)
+                        withAnimation(Motion.snap(velocity: rel)) {
                             isOpen = willOpen
                             drag = 0
                         }

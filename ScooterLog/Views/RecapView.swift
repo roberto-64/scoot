@@ -112,7 +112,7 @@ struct RecapWeekBars: View {
             HStack(spacing: gap) {
                 ForEach(Array(weeks.enumerated()), id: \.offset) { _, w in
                     Text(verbatim: RecapText.weekLabel(w, locale))
-                        .font(AppFont.sans(10, .semibold))
+                        .font(AppFont.sans(11, .semibold))
                         .foregroundStyle(Theme.muted)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -153,11 +153,19 @@ struct RecapPills: View {
     }
 }
 
-/// Consumption through the month (same look as the one in Summary, without touch reading).
+/// Consumption through the month (same look and touch reading as the one in Summary).
 struct RecapConsumptionChart: View {
     @Environment(\.appAccent) private var accent
+    @Environment(\.locale) private var locale
     let points: [ConsumptionPoint]
     let average: Double?
+    /// Date under the finger while dragging, same as the main consumption chart.
+    @State private var selected: Date? = nil
+
+    private var nearest: ConsumptionPoint? {
+        guard let s = selected else { return nil }
+        return points.min(by: { abs($0.date.timeIntervalSince(s)) < abs($1.date.timeIntervalSince(s)) })
+    }
 
     var body: some View {
         let vals = points.map { $0.kmPerL }
@@ -176,8 +184,19 @@ struct RecapConsumptionChart: View {
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                     .foregroundStyle(Theme.muted)
             }
+            if let n = nearest {
+                RuleMark(x: .value("Data", n.date))
+                    .foregroundStyle(Theme.line)
+                    .annotation(position: .top, alignment: .center) {
+                        Text(verbatim: "\(n.kmPerL.decimal(1, locale)) km/L · \(n.date.dayMonth(locale))")
+                            .font(AppFont.sans(13, .semibold)).foregroundStyle(Theme.ink)
+                    }
+            }
         }
         .chartYScale(domain: lo...hi)
+        .chartXScale(range: .plotDimension(padding: 12))
+        .chartXSelection(value: $selected)
+        .blocksSwipeBack()
         .chartXAxis {
             AxisMarks { _ in
                 AxisGridLine().foregroundStyle(Theme.line)

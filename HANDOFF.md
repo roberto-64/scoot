@@ -1,7 +1,7 @@
 # HANDOFF.md — Scoot
 
 Read this file first, then read `DESIGN.md` in full before touching any UI.
-Snapshot taken at the end of the first account's session. **Nothing has ever been compiled or run.**
+**Status, 16 Dec 2026:** version 1.4, build 27, compiled on GitHub and in daily use on the owner's iPhone. All files exist. Section 5 has the current status; the round notes further down are history.
 
 ---
 
@@ -40,14 +40,15 @@ The user took design inspiration from the app **OdoKeep** (layout, record types,
 - **Direction chosen: "Warm Paper".** Cream background, brown ink, one amber accent. Light only; **dark mode is parked** (do not add it).
   *Rejected directions:* "Midnight Editorial" (dark serif) and "Instrument Panel" (dark, mono).
 - **Fonts: Apple system fonts only** (New York serif for headlines and figures, SF Pro for everything else). *Rejected:* bundled fonts (build 1 used Source Serif 4 and Inter, now removed), monospace fonts.
-- Five colour tokens, an 8px spacing scale, one corner radius (24), and "no gradients or shadows unless listed". Exactly three effects are allowed: header glow, frosted tab pills, one soft card shadow.
+- Five colour tokens, an 8px spacing scale, corner radius 24 with a few listed exceptions, and "no gradients or shadows unless listed". Only the effects listed in DESIGN.md are allowed (the list grew as screens were approved; DESIGN.md is the one place that counts them).
 - The accent is the only user-changeable colour (six presets in Settings). Presets were checked for contrast.
 - **No red or other status colours.** Overdue is shown with a dark ink-filled chip and the word "Scaduta". Destructive actions use ink text with a trash icon and a confirmation.
 - **Icons:** the Garage tab uses a **front-view car** icon copied from OdoKeep (Lucide `car-front`, shipped as a vector asset). The user's own **solid scooter silhouette** (traced from an icon they supplied) appears only on vehicle cards and the first-launch card. *Rejected:* outline and simplified scooter versions in the tab bar ("looks bad"), the SF Symbol `scooter`. The add button is a **+** (it was a pencil; the user changed it).
 - **Chart colours** are tints of the accent only (100%, 55%, 28%).
+- **Text keeps fixed sizes; it does not follow the iPhone's Text Size setting** (Dynamic Type). Offered on 16 Dec 2026 (all, or reading text only with a cap) and turned down: the user does not use larger text, and the layouts are drawn around fixed sizes. Do not convert to text styles or `@ScaledMetric` unless he asks.
 
 ### Product and statistics
-- **Fill-up form has no full/partial switch and no optional extra taps.** The user never fills to the brim (the tank does not read full consistently). One entry per stop, with the total litres. An optional "spia accesa" tap was offered and **rejected**.
+- **Fill-up form has no full/partial switch.** The user never fills to the brim (the tank does not read full consistently). One entry per stop, with the total litres. An optional "Spia della riserva accesa" switch was first turned down (2 Nov), then added at the user's request in build 5; since build 26 consumption depends on it entirely (see the next point).
 - **Consumption is measured light to light only (build 26, agreed with the user on 19 Nov 2026).** The user fills up at varying levels (two bars, one bar or reserve light, depending on weather and commute), so no single fill-up is a reliable start or end; only the reserve light is a level he recognises every time, and he toggles it reliably and logs every fill-up. THE RULE: anything that compares km with litres uses stretches (from one light-on fill-up to the next; litres = the opening fill-up plus any in between, not the closing one): average consumption, chart points, best/worst stretch, the last-two-stretches pop-up, monthly consumption, fuel cost per km. Anything that only adds up or counts uses every fill-up: spending, litres bought, price per litre, number of fill-ups, litres per stop, km between fill-ups. The old 400 km rolling window is gone; never reintroduce a second method or switching. A stretch across a range edge (e.g. 28 Nov to 2 Dec) has its km split by date between its consecutive fill-ups and burns fuel at the stretch's rate, so each month counts only its own km. Margin = tank-level setting (user has 0.5 L) / litres; never show per-fill km/L.
 - **Build 27 safety notes:** the database never crashes the app at launch: an unreadable `Scoot.store` is moved aside and the app starts empty so the wipe alarm can restore (ScooterLogApp.swift). Automatic backup rewrites today's file after any change (`AutoBackup.dirtyKey`, set by `ModelContext.didSave` and `.dataChanged`, written on `.background` and on open). File names use `Date.fileDay` (local time zone), never `.iso8601` (UTC). A stretch counts toward a range's stretch count only when at least half its km are inside the range.
 - **Cost per month** counts calendar months from the first entry, both ends included (March to October = 8), like OdoKeep.
@@ -61,7 +62,7 @@ The user took design inspiration from the app **OdoKeep** (layout, record types,
   - RCA: yearly, with a 15-day grace period that applies only to annual policies and is shown as information only.
   - Alerts at 9:00: Revisione at 60, 30, 7 and 1 days before; RCA, Bollo and service items at 30, 7 and 1.
 - **Privacy:** no plate, VIN, account or email anywhere. The vehicle sheet states this.
-- **Skipped on purpose:** sharing a car with other users, multi-currency, a backend, receipt photos, widgets and Siri, the fuel-price map, a PDF service history for buyers. The last three are possible later; the price map would need internet.
+- **Skipped on purpose:** sharing a car with other users, multi-currency, a backend, Home Screen widgets, the fuel-price map (would need internet), photos on fill-ups. **Built later:** photos on maintenance and expenses, the PDF history for buyers (Settings > Storico per la vendita) and a Shortcuts action for a new fill-up (all build 8).
 
 ---
 
@@ -77,7 +78,7 @@ The user took design inspiration from the app **OdoKeep** (layout, record types,
 
 ```
 ScooterLog/
-  App/            (EMPTY: ScooterLogApp.swift still to be written)
+  App/            ScooterLogApp.swift  entry point, private Scoot.store; QuickRoute.swift (Shortcuts, icon menu)
   Design/         Theme.swift          tokens, fonts, effects, reusable components
   Models/         Models.swift         SwiftData models
                   Catalog.swift        maintenance jobs and categories, default rules
@@ -89,7 +90,7 @@ ScooterLog/
                   Backup.swift         JSON/CSV export, import, ShareSheet
   Views/          RootView, HomeView, GarageView, VehicleDetailView, VehicleFormView,
                   EntryForms (fuel, expense, odometer), MaintenanceViews, FuelView,
-                  StatsView, Charts, Shared
+                  StatsView, Charts, Shared, and more added since (the repo is the full list)
   Resources/      Assets.xcassets (AppIcon, AccentColor, Scooter, CarFront)
 ```
 
@@ -98,7 +99,7 @@ ScooterLog/
 - **Navigation:** `RootView` switches four tabs (Home, Garage, Fuel, Profile) and shows the floating bar. The **+** button opens `NewEntrySheet`, whose tiles push the entry forms.
 - **Refresh signal:** after any save or delete, code calls `DataSignal.fire()`. `RootView` listens and reschedules notifications.
 - **Accent:** read from `@AppStorage("accent")` in the app entry, injected as the environment value `appAccent`. Views never hard-code the accent.
-- **Language:** `@AppStorage("language")` ("it" or "en") sets the environment `locale`. **Italian text is the localisation key**: views write `Text("Attività recente")`, and the string catalogue (`Localizable.xcstrings`, still to be generated) holds the **English** translations. `Loc.tr(key, lang)` does lookups outside `Text`.
+- **Language:** `@AppStorage("language")` ("it" or "en") sets the environment `locale`. **Italian text is the localisation key**: views write `Text("Attività recente")`, and the string catalogue (`Localizable.xcstrings`) holds the **English** translations. `Loc.tr(key, lang)` does lookups outside `Text`.
 - **AppStorage keys in use:** `language`, `accent`, `userName`, `selectedVehicle`, `hideChecklist`, `statRange`, `statVehicle`, `spreadAnnual`, `tankMargin`, `alerts`, `animations`, `haptics`, `lastBackup`, `faceID`.
 - **Assets:** `Scooter` and `CarFront` are PDF vector template images. Source vectors are in `design-assets/`.
 
@@ -108,7 +109,7 @@ ScooterLog/
 
 **`DESIGN.md` at the project root is the single source of truth for every design element.** The user calls it "design.md"; the file name is uppercase, so keep that exact name.
 
-It covers: direction (Warm Paper, light only), fonts (New York + SF Pro, allowed sizes 11, 13, 15, 17, 22, 28, 32, 40, 56), the five colour tokens (`bg` #F8F1E4, `surface` #FFFDF8, `ink` #4A2F20, `muted` #7A634F, `accent` #B85C10 default) with derived values (line, glow, chart tints), the six accent presets with contrast ratios, the 8px spacing scale, the single radius 24, the three allowed effects, deadline status chips, layout rules for every screen, icon rules, empty-state rules, motion and haptics, language, and a pre-ship checklist.
+It covers: direction (Warm Paper, light only), fonts (New York + SF Pro, allowed sizes 11, 13, 15, 17, 22, 28, 32, 40, 56, plus 72 for the recap km), the five colour tokens (`bg` #F8F1E4, `surface` #FFFDF8, `ink` #4A2F20, `muted` #7A634F, `accent` #B85C10 default) with derived values (line, glow, chart tints), the six accent presets with contrast ratios, the 8px spacing scale, radius 24 with its listed exceptions, the allowed effects, deadline status chips, layout rules for every screen, icon rules, empty-state rules, motion and haptics, language, and a pre-ship checklist.
 
 **It must be followed exactly. Do not change it, and do not deviate from it in code, without the user's explicit approval.** If a screen needs something it does not define, propose the addition to the user first.
 
@@ -116,48 +117,16 @@ It covers: direction (Warm Paper, light only), fonts (New York + SF Pro, allowed
 
 ---
 
-## 5. Status, file by file
+## 5. Status
 
-**Never compiled, never run, never tested on a device.** Every Swift file below is "written, brace-balanced", not "known to build". Expect compile errors on the first CI run.
-
-### Done (written)
-| File | Notes |
-|---|---|
-| `project.yml` | XcodeGen config, Face ID usage text, light mode, asset names |
-| `.github/workflows/build.yml` | builds an unsigned .ipa, uploads `ScooterLog-ipa` and `build-log` artifacts |
-| `DESIGN.md` | final, approved |
-| `Design/Theme.swift` | tokens, accent presets and environment key, fonts, motion/haptics, effects, buttons, fields, segmented control, toggle, status chip |
-| `Models/Models.swift`, `Models/Catalog.swift` | models and the maintenance catalogue |
-| `Services/Format, Loc, Stats, Upcoming, Notifier, Backup.swift` | logic layer |
-| `Views/RootView, HomeView, GarageView, VehicleDetailView, VehicleFormView` | |
-| `Views/EntryForms, MaintenanceViews, FuelView, StatsView, Charts, Shared` | `MaintenanceViews.swift` was the last file written, and it is **complete** |
-| `Resources/Assets.xcassets` | AppIcon (1024 px, scooter on cream), AccentColor, Scooter, CarFront |
-
-**Syntax check (tree-sitter, `tools/syntax_check.py`) on all 20 Swift files: 0 syntax errors, all braces balanced.** This proves nothing about types or compilation. Secrets scan: clean.
-
-### Missing (referenced by existing code, not yet written)
-**The project cannot build until all of these exist.**
-1. `App/ScooterLogApp.swift`: the `@main` entry. It must set the model container for all seven models, inject `locale` from `language` and `appAccent` from `accent`, force `.preferredColorScheme(.light)`, and show the Face ID lock overlay.
-2. `Views/DeadlineSheet.swift`: `DeadlineSheet(vehicle:kind:)`, used by Home, Garage and the vehicle page. RCA, Bollo and Revisione setup, per the rules in section 2 and the mockup in `docs/design-preview.html` ("Scadenza" screen).
-3. `Views/ProfileView.swift`: Profile (gear at top right opens Settings), activity stats with a year chip, split bar, vehicles list, backup card.
-4. `Views/SettingsView.swift`: accent picker, language, alerts toggle, Face ID toggle, animations and haptics toggles, tank-margin setting, export (JSON and CSV through `ShareSheet`, which sets `lastBackup`), import, version.
-5. A `backupImporter(isPresented:)` view modifier: file importer, confirmation, then `BackupService.restore`. Used by `HomeView`.
-6. `LockView` (Face ID overlay using LocalAuthentication).
-7. `Resources/Localizable.xcstrings`: English translations for **every** Italian string key in the code. Generate it by scanning the Swift files for `Text("...")`, `LocalizedStringKey`, `Button("...")`, `Label("...")`, `Picker`, `.alert` and `.confirmationDialog` strings, then adding English values. Keys with interpolation use the Swift format: `Ciao, %@`, `Spesa di %@`, `Ultimo: %@`, `%lld scadenze in arrivo`, `%lld di 3`, `Ultima lettura: %@ km`, `Aggiungi %lld interventi`, `Totale %@`, `≈ %@`, `%@ di costi annuali + %@ di spese variabili (media mensile × 12)`. Strings used via `Loc.tr` include `o`, `gg`, `Scaduta`, `Prossima:`, `, quale arriva prima`, `Scade oggi`, `Scade domani`, `Scade tra %ld giorni`, `Backup dei dati`, and the backup reminder text.
-8. Model names to register in `.modelContainer(for:)`: `Vehicle, FuelEntry, MaintenanceEntry, MaintenanceJob, ExpenseEntry, OdometerReading, Deadline`.
-
-### Not started
-- Unit tests, a test target, CI screenshots.
-- Editing an existing entry (only delete by long-press exists; the design says "tap a row to edit").
-- Learned tank margin (only the manual setting exists).
-- Comparison with the previous period on the stats screen (removed from scope).
-- Widgets, Siri shortcuts, PDF service history, fuel-price map.
+- **Version 1.4, build 27** (19 Nov 2026), compiled on GitHub and installed through Signulous. Every file referenced by the code exists; the string catalogue has English for every key.
+- Every round listed below, up to build 27, was built and installed. Labels such as "not yet tested" or "not compiled" in those notes are history, not current status.
+- Not built: a unit-test target, a learned tank margin, Home Screen widgets, the fuel-price map, photos on fill-ups.
+- Claude still cannot compile Swift in its sandbox: only the GitHub build proves a change compiles.
 
 ---
 
-## 6. Next steps (exact order)
-
-**Status, 2 Nov 2026: steps 1 to 3 are done.** The six missing files are written (`ScooterLogApp.swift`, `LockView`, `BackupImporter`, `DeadlineSheet`, `SettingsView`, `ProfileView`) and `Resources/Localizable.xcstrings` exists (244 English entries). A bracket-balance check passes on all 26 Swift files. `tools/syntax_check.py` could not be run (the sandbox could not reach the Python package site), so it is still to be run. **Nothing has been compiled.** Next: step 4.
+## 6. Early build history (rounds 2-3)
 
 **Round 2, 2 Nov 2026 (after the first successful GitHub build and install).** The first build compiled and installed. Changes made from the owner's testing notes (all approved by the owner; DESIGN.md updated to match): (1) iOS-style toggle with knob shadow (`SwitchControl` in `Theme.swift`); (2) tap any entry to edit it, with delete and confirmation, for fill-ups, maintenance, expenses and odometer readings (`EntryEditSheet`, `editing:` parameter on each form); (3) swipe left on a row for an accent trash block with confirmation (`SwipeToDelete` in `Shared.swift`); (4) Home vehicle card opens the vehicle page; (5) Garage vehicle card tappable anywhere, plus `contentShape` fixes on other full-width rows; (6) stronger menu-bar shadow (`BarShadow`); (7) Garage "In arrivo" limited to 30 days with a PIAGGIO tag (`Upcoming.dueSoon`, `UpcomingItem.isPiaggio`); (8) 32 pt space above the new-entry title; (9) bouncier motion (`Motion.spring/bounce/press`; `Motion.fade` keeps the original tab content fade); (10) swipe from left to right anywhere to go back (`SwipeBack.swift`, uses internal UIKit names looked up defensively, charts and open swipe rows excluded); (11) the + button in the bar is filled with the accent. The workflow now uses `macos-15-intel` because the arm64 macOS runners were unavailable. **None of this has been compiled or run yet.** Likely first places to look if the build fails: `SwipeBack.swift`, `SwipeToDelete`, `SwitchControl`, the `editing:` forms.
 
@@ -166,25 +135,13 @@ It covers: direction (Warm Paper, light only), fonts (New York + SF Pro, allowed
 **Round 3, 2 Nov 2026.** Round 2 built and ran correctly on the owner's phone. Changes (owner-approved): (12) swipe-to-delete rewritten to follow WhatsApp's swipe-to-archive: new `SwipeRow.swift` (`SwipeBridge` adds a pan recogniser to the page's UIScrollView, locks scrolling while a row is dragged sideways, closes an open row on scroll or on a tap elsewhere, one open row at a time) and a springier `SwipeToDelete` (flick, rubber band, `Motion.snap`, icon pop, haptic tick); (13) a 72 pt bottom buffer on the vehicle page, Stats and Settings; (14) tab bar touch targets enlarged to each tab's full quarter and 56 pt height. Not compiled or run yet. If the swipe does nothing, the likely cause is that the row's scroll view was not found in the view hierarchy (`SwipeBridgeView.attach`).
 Small changes made outside those files: the backup-reminder text in `Notifier.swift` now uses a typographic apostrophe (matches the catalogue); `LineField` in `Theme.swift` now translates its placeholder and unit text. Decision: no insurer-name field on deadlines.
 
-1. Write the missing files in this order: `ScooterLogApp.swift`, `LockView`, `backupImporter`, `DeadlineSheet`, `SettingsView`, `ProfileView`.
-2. Generate `Localizable.xcstrings` by scanning the code, and list any Italian string without an English entry.
-3. Run the syntax checker (`tools/syntax_check.py`) on every Swift file, and check that braces balance.
-4. Zip the project, and have the user upload it to a public GitHub repo (Actions will build it). First delete or replace the files of any earlier repo.
-5. The user downloads the `ScooterLog-ipa` artifact, uploads it to Signulous and installs it. If the build is red: the user sends the red error lines from the `build-log` artifact, and Claude fixes them. Repeat until it is green.
-6. Test on the phone: notifications, Face ID, export/import, accent change, language switch, a real fill-up and a real maintenance entry.
-7. Only then consider the deferred features.
-
 ---
 
 ## 7. Known bugs and open questions
 
-### Known risks (unverified, because nothing has been compiled)
-- Possible compile errors, most likely in: `FormScaffold` (`@ViewBuilder let content`), `Segmented<T>` generics, `.navigationDestination(item:)`, `.chartXSelection`, the `UINavigationController` extension in `Theme.swift`, long SwiftUI expressions, and a few SF Symbol names (a missing symbol shows blank, not a crash).
-- `Notifier` plans notifications on the main thread, then hands plain values to the system. This was written carefully but is untested.
+### Things to keep in mind
 - String-catalogue keys with `%`: the stats margin text avoids a literal `%` in a localised key on purpose (it concatenates `Text(verbatim:)` with `Text("stima")`).
-- Italian strings use a mix of straight (`d'avviamento`, `dall'ultimo`) and typographic (`all’ultima`) apostrophes. The catalogue keys must match the code **exactly**; normalise to typographic ones when generating the catalogue.
-- Signulous re-signing: notifications and Face ID under third-party signing are untested.
-- Build 1 (an earlier zip, `scooter-log-build1.zip`) was never built by the user and is **obsolete**; do not reuse it.
+- Catalogue keys must match the code **exactly**, apostrophes included; typographic ones (’) are the norm.
 
 ### Open questions for the user
 - **Spark plug interval:** Piaggio's Italian sheet lists it at 10,000 / 20,000 / 30,000 km, the English one only at 20,000. The code uses 10,000 and tags it "Da verificare". Ask the user to check their libretto.
@@ -193,7 +150,7 @@ Small changes made outside those files: the backup-reminder text in `Notifier.sw
 - Rear brake type on the user's 2023 scooter (drum assumed).
 - Bollo rule for a January registration (applied from the general rule, not verified on ACI).
 - The "Nuova registrazione" sheet (tiles for Rifornimento, Manutenzione, Spesa, Aggiorna contachilometri) was **never shown as a mockup**; it was built from the text of `DESIGN.md` and needs the user's visual approval.
-- Display name decided on 2 Nov 2026: **Scoot**. Internal names (project, folders, bundle id, build artifact names) stay "ScooterLog"; DESIGN.md still carries the old title.
+- Display name decided on 2 Nov 2026: **Scoot**. Internal names (project, folders, bundle id, build artifact names) stay "ScooterLog".
 
 Sources for the Piaggio schedule (Liberty 125–150 iGet):
 - Italian: https://www.piaggio.com/mediaObject/piaggio/IT/servizi/interventi-da-effettuare/IT-Piaggio-IM-Liberty/original/IT-Piaggio-IM-Liberty.pdf
@@ -210,7 +167,7 @@ Sources for the Piaggio schedule (Liberty 125–150 iGet):
 - **Verify facts; flag uncertainty.** The user asked for Italian rules and the Piaggio schedule to be looked up and sourced. Say plainly what is verified and what is a guess.
 - **Italian-first product.** UI default is Italian, English switchable. Italian text is the localisation key.
 - **Privacy:** no plate, VIN, email or account anywhere. Do not put personal data in code or files.
-- **No red.** No gradients or shadows beyond the three allowed effects. No bundled fonts. No dark mode yet.
+- **No red.** No gradients or shadows beyond the effects listed in DESIGN.md. No bundled fonts. No dark mode yet.
 - **The user is on a phone most of the time and on a Windows PC only sometimes.** Give GitHub steps that work from a browser on Windows.
 - **Code style:** small SwiftUI views; use tokens and `Space`/`Radius`/`AppFont`, never literals; sizes only from the allowed list; spacing only on the 8px scale; no force-unwraps where avoidable; prefer simple expressions over long ones (the compiler cannot be run here).
 - **Do not start extra features.** Stay inside the agreed scope; list ideas as "later".
@@ -254,11 +211,9 @@ There is no test target yet.
 
 ---
 
-## 11. Handoff files
+## 11. Where everything lives
 
-See the end of the chat message for the exact tree and the download list. The single file `scooter-log-handoff.zip` contains everything.
-
-- Build 4 first failed to compile: `SwipeRow.swift` needed `override` on `gestureRecognizerShouldBegin` (UIView already has that method). Fixed; confirm with the next GitHub build.
+The GitHub repo `roberto-64/scoot` holds the whole project. There is no separate download zip any more.
 
 ## Round 4 (built in build 5, not yet tested on the phone)
 - Swipe-to-delete: a 16 pt gap (Space.s2) of bare background between the sliding row and the trash block (`SwipeToDelete` in Shared.swift; `reveal` is now 88 pt, block 72 pt).
@@ -296,7 +251,7 @@ Chosen by the user from mockups (previews page, section "Tre idee più vivaci");
 The user tried the soft fade (builds 10/11) and the bouncy pop (build 12) and is "not a fan" of either; he will come back to it later. Build 9 has the original behaviour (screens rebuilt on switch, 0.35 s calm spring fade). If he asks to go back, restore `RootView` body from build 9 (`Group { switch tab ... }.animation(Motion.fade, value: tab)`), or iterate on `tabScreen` / `Motion.tabIn/tabOut` / the scale in build 12. Ask what he dislikes first (too slow? the bounce? remembering the position per tab?).
 
 ## Round 9 (build 12, not yet tested on the phone)
-- Tab content got a bounce on request: `RootView.tabScreen` now also scales the incoming screen from 0.92 to 1 with `Motion.bounce` (response 0.4, damping 0.52), opacity fade shortened to 0.22 s (`Motion.tabIn`); the outgoing screen keeps full size and switches off after 0.4 s (`Motion.tabOut`), then snaps to 0.92 while hidden. If it feels too wobbly: raise the damping or drop the scale to 0.96. DESIGN.md tab line describes build 10 (soft fade) and should be updated if this stays.
+- Tab content got a bounce on request: `RootView.tabScreen` now also scales the incoming screen from 0.92 to 1 with `Motion.bounce` (response 0.4, damping 0.52), opacity fade shortened to 0.22 s (`Motion.tabIn`); the outgoing screen keeps full size and switches off after 0.4 s (`Motion.tabOut`), then snaps to 0.92 while hidden. If it feels too wobbly: raise the damping or drop the scale to 0.96.
 
 ## Round 8 (build 10, version 1.3 (10); build 11 fixes the hidden tab bar: `FloatingBar` needs `.zIndex(10)` because the selected screen has zIndex 1; not yet tested on the phone)
 - Tab switching (`RootView.tabScreen`, `Motion.tabIn/tabOut`): the four tab screens are no longer rebuilt on every switch. They all stay alive; the selected one is on top (`zIndex`) and fades in over the old one with a 0.3 s ease-in-out, the old one drops to opacity 0 after 0.3 s (no dip). Hidden screens do not take touches and are hidden from VoiceOver. Side effect, chosen by the user: each tab keeps its scroll position and any opened page when you come back. The user chose "soft fade" over slide/rise. Locked rule in DESIGN.md updated. Check: tapping tabs quickly, a page opened inside a tab is still there when you return, Home slide still works, nothing flickers at launch, battery/heat not worse.

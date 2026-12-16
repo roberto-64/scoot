@@ -24,7 +24,7 @@ struct TankRecapCard: View {
             HStack(alignment: .firstTextBaseline, spacing: Space.s1) {
                 Text(verbatim: String(Int(recap.kmPerL.rounded())))
                     .font(AppFont.serif(56)).foregroundStyle(Theme.ink).monospacedDigit()
-                Text(verbatim: "km/L").font(AppFont.sans(20)).foregroundStyle(Theme.muted)
+                Text(verbatim: "km/L").font(AppFont.sans(22)).foregroundStyle(Theme.muted)
             }
             .padding(.top, Space.s1)
             Text("± \(recap.plusMinus), stima").eyebrow().padding(.top, Space.s1)

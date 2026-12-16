@@ -2,6 +2,16 @@
 
 Newest first. Dates are 2 and 3 November 2026.
 
+## Build 28
+
+Version 1.4 (28). Design cleanup and review of 15-16 Dec 2026 (approved point by point, shown in the "Scoot – next build preview" page).
+- Monthly recap: the consumption chart can be held and dragged to read each point (km/L and date), like the chart on the fuel page.
+- Text sizes moved onto the allowed list: "km/L" on the last-two-stretches pop-up 20 -> 22; week labels under the recap's km bars 10 -> 11.
+- Switches (`SwitchControl`, now a `Button` with `SwitchButtonStyle`): flip only when the finger lifts on them; sliding away cancels and a scroll starting on a switch no longer flips it. Same look, stretch and bounce. VoiceOver reads "Attivo / Disattivo" (English "On / Off") instead of a fixed English "On / Off".
+- Swipe-to-delete rows: after release the settle starts at the finger's speed (`Motion.snap(velocity:)`, same spring as `Motion.snap`) instead of from rest. The open/close decision is unchanged.
+- Design notes brought up to date (DESIGN.md, HANDOFF.md, one comment in Theme.swift): reserve-light switch history, effects list (now seven), text sizes (72 for the recap km; shared image sizes), corner exceptions (bars 4, legend 3, photo tiles 12, alarm icon 16), current status, pop-up description, app name, full Settings list. Text keeps fixed sizes (Dynamic Type turned down).
+- Not tested on the phone: everything above. To check: a switch flips only when lifted on it; scrolling Settings starting on a switch; a fast flick on a row; grabbing a row while it is still settling (it may jump once, a known limit).
+
 ## Build machine change (14 Dec 2026, no new app build)
 
 - `.github/workflows/build.yml` only (commit `5b8428b`): the `Install XcodeGen` step no longer runs `brew install xcodegen`; it downloads the official XcodeGen release zip (`XCODEGEN_VERSION: '2.49.0'`, same version as before) and checks `xcodegen --version`. Reason: Homebrew stopped making ready-made packages for Intel Macs, so XcodeGen was being built from scratch (5–15 min). Runner stays `macos-15-intel` (the Apple Silicon one never got a machine on 2 Nov). Test run 49305610367 succeeded in 3.7 min, XcodeGen step 1 s. Same app as build 27, nothing to install. App code, design, build number and data storage (`Scoot.store`) untouched.

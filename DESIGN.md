@@ -1,4 +1,4 @@
-# DESIGN.md — Scooter Log
+# DESIGN.md — Scoot
 
 **Read this whole file before touching any UI.** Every screen is built from these rules and nothing else.
 If a screen needs something that isn't defined here, add it here first, then use it.
@@ -16,7 +16,8 @@ Light only. Dark mode is parked, not forgotten: do not add dark values yet.
 - No bundled fonts. (Source Serif and Inter from the first build are removed.)
 - Figures: serif bold, lining and tabular (`.monospacedDigit()`).
 - Labels above values ("eyebrows"): sans 13, +0.04 em tracking, `muted`, **sentence case, never uppercase**.
-- Type sizes: 11, 13, 15, 17, 22, 28, 32, 40, 56. Nothing else.
+- Type sizes: 11, 13, 15, 17, 22, 28, 32, 40, 56. Nothing else on screens, with one exception: **72, only for the km number of the monthly recap**.
+- The shared recap image is a picture, not a screen, and has its own sizes: title serif 30, grid figures serif 20, "Scoot" badge sans 12 (badge corners 7). They are never used on a screen.
 
 ## Palette: five tokens
 
@@ -56,22 +57,29 @@ Rules: any new preset must reach 4.5:1 for `surface` text on it. Accent as text 
 Screen edge padding 16. Gap between sections 24 to 32. Tap targets 40 minimum, 48 preferred.
 Hairlines are 1 pt. No 4, 12, 20 or other off-scale values.
 
-## Radius: one
+## Radius: 24, with four listed exceptions
 
-**24.** Cards, buttons, chips, inputs, icon squares, swatches, toggles, tab pills, sheets.
+**24 everywhere:** cards, buttons, chips, inputs, icon squares, swatches, toggles, tab pills, sheets, pop-up cards.
 SwiftUI clamps to half the shorter side, so 48-high items read as full pills. Do not invent other radii.
 
-**One exception: month bars (Home and Stats) use 4.** They are columns, not pills, so every bar keeps the same small radius whatever its height. Legend swatches use 3.
+**Exceptions, all small shapes where 24 would turn them into circles or pills. There are no others:**
+- **Bars: 4.** Month bars (Home, Stats), km bars (Stats) and week bars (monthly recap). Columns keep the same small radius whatever their height.
+- **Legend squares: 3.** The 10 pt squares in the Home month legend.
+- **Photo tiles: 12.** The 88 x 112 pt photo tiles in forms.
+- **Alarm icon: 16.** The 48 pt icon square at the top of the missing-data alarm stays a rounded square; at 24 it would turn into a circle (user's choice, 16 Dec 2026).
+(The shared recap image has its own badge corner; see Font.)
 
 ## Effects: no gradients or shadows unless listed here
 
-Only these five exist. Everything else is flat.
+Only these seven exist. Everything else is flat.
 
 1. **Header glow.** One radial gradient, `glow` fading to transparent, from the top-left, at most 300 pt tall, behind the top of root tab screens (Home, Garage, Fuel, Profile). Not on sheets or forms. The one other place is the shareable recap image (a picture, not a screen).
 2. **Frosted tab pill.** The tab capsule: `surface` at 55% over a background blur, 1 pt border of `surface` at 70%.
 3. **Card shadow.** y 8, blur 24, `ink` at 12%. Allowed on cards, chips, icon squares and the primary button. Nowhere else.
 4. **Bar shadow.** A stronger two-layer shadow for the floating menu bar only (tab capsule and + button): y 14, blur 36, `ink` at 30%, plus y 3, blur 8, `ink` at 18%.
 5. **Toggle knob shadow.** A soft shadow under the toggle knob only: y 2, blur 6, `ink` at 25%.
+6. **Pop-up card shadow.** A deep, soft shadow under the centred cards that float over a dimmed screen: y 12, blur 48, `ink` at 35%. Only on the last-two-stretches pop-up and the missing-data alarm.
+7. **Recap bottom fade.** A vertical fade from transparent to `bg` behind the pinned "Condividi" and "Chiudi" buttons of the monthly recap sheet, so content scrolls away under them. Nowhere else.
 
 One more fade, not a gradient fill: a month bar whose yearly part (insurance, road tax, inspection) would pass the chart height is cut at the chart top and the yearly part fades to transparent there. No edge, no caption.
 
@@ -79,23 +87,23 @@ One more fade, not a gradient fill: a month bar whose yearly part (insurance, ro
 
 - **Home:** date, greeting (serif 32), status line in `accent`, monthly spend (serif 56) with six month bars (press and hold a bar, then drag sideways: the number and title follow the held month, the held bar turns `ink`; lifting the finger returns to the current month), vehicle card (tap opens the vehicle page), recent activity.
 - **New-entry sheet:** 32 pt of space above the title and 32 pt between the title row and the tiles, so the title clears the sheet's drag handle and rounded corners.
-- **Entries (all four types):** tap an entry in any list to open the same form, pre-filled; the form opens as a sheet with a close cross, "Salva modifiche" at the bottom and an "Elimina registrazione" button (ink text, trash icon) that asks for confirmation. Press-and-hold shows "Elimina", also with confirmation. Swipe left on a row to show a full-height `accent` block with a `surface` trash icon; tapping it asks for confirmation, then deletes. The swipe behaves like WhatsApp's: the row follows the finger, the page cannot scroll while a row is dragged sideways, a flick opens or closes it, pulling past the end stretches with resistance, it settles with a bounce, the trash icon pops in and a haptic tick marks the point where it will stay open. Only one row is open at a time; scrolling the page or tapping elsewhere slides an open row back.
+- **Entries (all four types):** tap an entry in any list to open the same form, pre-filled; the form opens as a sheet with a close cross, "Salva modifiche" at the bottom and an "Elimina registrazione" button (ink text, trash icon) that asks for confirmation. Press-and-hold shows "Elimina", also with confirmation. Swipe left on a row to show a full-height `accent` block with a `surface` trash icon; tapping it asks for confirmation, then deletes. The swipe behaves like WhatsApp's: the row follows the finger, the page cannot scroll while a row is dragged sideways, a flick opens or closes it, pulling past the end stretches with resistance, it settles with a bounce that starts at the finger's speed, the trash icon pops in and a haptic tick marks the point where it will stay open. Only one row is open at a time; scrolling the page or tapping elsewhere slides an open row back.
 - **Going back:** on any screen opened from another, swipe from left to right anywhere to go back (the built-in edge swipe also works). Charts you drag across to read values, and a row that is swiped open, are excluded.
 - **Monthly recap:** a bottom sheet at the large detent (same drag handle, `Radius.base` corners and `bg` background as the new-entry sheet), opened by itself once on the first launch of a new month, for the month that just ended, and from Settings > Riepiloghi mensili for any past month. It scrolls; "Condividi" (primary button) and "Chiudi" stay pinned at the bottom under a soft fade. Content: month and year (eyebrow), "Il tuo [mese] con [veicolo]" (serif 40), km (serif 72), km per week (bars with the km inside each bar in `surface`, best week in full `accent`, the others at 78%), a two-by-two grid (Speso, Carburante in L, Consumo medio, Rifornimenti), "Rispetto a [mese]" as capsule pills (km, euros, km/L; signs only, no good/bad colours) with the percentages under them, the cost split, and a consumption chart when the month has at least two points. Behind everything the app's scooter is drawn about 470 pt wide at 4% `ink`, fixed while the content scrolls. The shared image has the same ingredients in a 360 pt wide vertical card (saved at 3x).
 - **Vehicle:** back, make and model, quoted nickname (serif 32), year and fuel, odometer, cost per month, average consumption, deadline chips, history grouped by month.
 - **Forms (fill-up, maintenance, vehicle):** back button and title, underlined fields with serif numbers, calculated cost, one `accent` button pinned at the bottom. No tab bar on forms.
-- **Fill-up form:** quantity, price per litre, calculated cost, odometer, date. No full/partial switch. One optional toggle, "Spia della riserva accesa", sits under the odometer (same toggle as Settings, label with a small muted line). One entry per stop, with the total litres. Consumption is then measured from one marked fill-up to the next marked one: litres = the first marked fill-up plus those in between, not the closing one; until a stretch exists the 400 km window is used. Stats and Fuel say which method is shown.
+- **Fill-up form:** quantity, price per litre, calculated cost, odometer, date. No full/partial switch. One optional toggle, "Spia della riserva accesa", sits under the odometer (same toggle as Settings, label with a small muted line). One entry per stop, with the total litres. Consumption is then measured from one marked fill-up to the next marked one: litres = the first marked fill-up plus those in between, not the closing one (see Consumption figures).
 - **Missing-data alarm:** same centred card over a dimmed screen as the tank pop-up. Accent icon square (exclamation), serif 22 title "I tuoi dati sembrano spariti", muted 15 text, a row with the newest automatic backup (date · entries), full-width "Ripristina questo backup", then text buttons "Scegli un altro file" (accent, semibold) and "Non ora" (muted). No red.
 - **Segmented controls:** the selected pill (surface fill, 1 pt line) is one always-present view that slides between options with the tab bar's spring (driven by the selected index); it never fades out and in.
 - **Fill-up odometer field:** empty on open, last reading shown faded as the hint; tapping completes the leading digits shared with the guessed next reading (`OdometerGuess`). Warning text waits for a full-length number. An odometer/date that conflicts with another entry shows a 13 pt semibold ink warning line (warning haptic) without blocking Salva.
 - **Automatic backup rows (Settings > Backup dei dati):** toggle "Backup automatico" with a 13 pt muted line, and when on a "Cartella" row ("Sul mio iPhone › Scoot › Backup automatici", plus "Ultimo:" date) with an accent chevron that opens Files there. Below: "Promemoria per esportare" (17 pt) with a three-way segmented control Mai / 7 giorni / 30 giorni and an eyebrow explanation.
-- **Last two tanks pop-up:** a centred card over a dimmed screen (not a sheet), shown once on the first open after a fill-up. `surface`, 24 pt radius, 1 pt `line`, close square top right. Eyebrow "Ultimi due pieni", km/L in serif 56, "± n, stima" in eyebrow, then three rows (last fill-up, previous, total) with km and litres, and a full-width "Ok" button. No explanatory note.
-- **Consumption figures** are measured from one reserve-light fill-up to the next ("tratti"), shown with a margin ("40,2 km/L ± 11%, stima") and a line under it saying what they are made of ("1 tratto da spia a spia: 181 km con 4,50 L"). One chart point per stretch; caption "Da una spia della riserva alla successiva…". Empty states: "Servono due pieni con la spia accesa." / "Il grafico arriva col prossimo pieno con la spia accesa". Monthly recap compares consumption only when both months have at least two stretches. Pop-up rows: "Ultimo tratto", "Tratto precedente", "In tutto". Never show per-fill km/L as a headline.
+- **Last two stretches pop-up:** a centred card over a dimmed screen (not a sheet), with the pop-up card shadow, shown once on the first open after a fill-up with the reserve light on, once two stretches exist. `surface`, 24 pt radius, 1 pt `line`, close square top right. Eyebrow "Ultimi due tratti", km/L in serif 56 (unit "km/L" in sans 22 `muted`), "± n, stima" in eyebrow, then three rows "Ultimo tratto", "Tratto precedente", "In tutto" with km and litres, and a full-width "Ok" button. No explanatory note.
+- **Consumption figures** are measured from one reserve-light fill-up to the next ("tratti"), shown with a margin ("40,2 km/L ± 11%, stima") and a line under it saying what they are made of ("1 tratto da spia a spia: 181 km con 4,50 L"). One chart point per stretch; caption "Da una spia della riserva alla successiva…". Empty states: "Servono due pieni con la spia accesa." / "Il grafico arriva col prossimo pieno con la spia accesa". Monthly recap compares consumption only when both months have at least two stretches. Never show per-fill km/L as a headline.
 - **Garage:** title and add button, one card per vehicle with odometer and three deadline cells (RCA, Bollo, Revisione), then "In arrivo". The whole upper part of the vehicle card opens the vehicle page; the deadline cells have their own taps.
 - **"In arrivo" (Garage):** only items due within 30 days from today, plus anything already overdue. A job that depends only on distance appears once it is estimated to fall inside the window (this needs about two weeks of odometer entries) or when its distance has passed. Maintenance whose interval comes from the official Piaggio schedule carries a small **PIAGGIO** tag next to its name. When nothing is due the section says so in one line.
 - **Maintenance:** a picker sheet with search, recents, expandable categories and multi-select, then an entry form with one card per job. Each job card has price, quantity and its own next-service rule (km, months, both or never). Defaults carry a source tag ("Piaggio" for official values, none for typical ones). Car-only jobs are hidden unless the switch is on.
 - **Deadline setup:** a sheet per deadline with a calculated, editable due date and an alerts row. Renewing moves the old date into a renewal history and calculates the next one.
-- **Settings** (Profile, top-right gear): colour, language (Italiano / English), alerts, Face ID, export.
+- **Settings** (Profile, top-right gear), in this order: accent colour; language (Italiano / English); switches (Avvisi, Face ID, Animazioni, Vibrazioni); tank margin; Riepiloghi mensili (list of past recaps); Backup dei dati (last backup date, Esporta JSON, Esporta CSV, Importa backup, Esporta database (diagnostica), Backup automatico with its folder row, Promemoria per esportare); Storico per la vendita (PDF); Versione.
 - **Tab bar:** four icon tabs in one frosted capsule, selected tab filled with `accent`, plus a separate **+** button, filled with `accent` with a `surface` plus, that opens the new-entry sheet. Labels are not shown. Each tab's tap area is its whole quarter of the bar and the full 56 pt height, not just the icon. The Garage header has its own accent-filled **+** (add vehicle); the two are never the same style.
 - **Bottom buffer:** every screen that scrolls under the floating bar (the four tabs and every screen opened from them) ends with 72 pt of empty space so the last item stops above the bar.
 - **Cards:** `surface`, 1 pt `line` border, card shadow. **Buttons:** 48 to 56 high, `accent`, label in `surface`, semibold 17.
@@ -115,7 +123,7 @@ One more fade, not a gradient fill: a month bar whose yearly part (insurance, ro
 ## Search, photos, PDF (build 8)
 
 - Search field in Storico: 48 pt high, `surface`, 24 pt radius, 1 pt `line`, card shadow, magnifier left, clear button right. Chips below: 40 pt high, 24 pt radius, selected = `accent` fill with `surface` text. Matches are marked with `accent` at 22% behind the text. Result count and total in eyebrow style.
-- Photo tiles in forms: 88 x 112 pt with a **12 pt radius** (exception to the single 24 pt radius, same reason as the month bars: small shapes), 1 pt `line`, card shadow. "Aggiungi" tile: dashed `accent` outline at 55%. Full-screen viewer: dark brown background (#1D130D) with cream controls; the only dark surface in the app.
+- Photo tiles in forms: 88 x 112 pt with a 12 pt radius (one of the listed Radius exceptions), 1 pt `line`, card shadow. "Aggiungi" tile: dashed `accent` outline at 55%. Full-screen viewer: dark brown background (#1D130D) with cream controls; the only dark surface in the app.
 - Sales PDF: A4, white paper, `ink` and `muted` text, hairline rules, no accent colour, no nickname, no photos.
 
 ## Status and destructive states
@@ -154,7 +162,7 @@ Every empty screen says what is missing in one sentence, why it matters, and off
 
 Playful, springs only. Everyday spring: response 0.32, damping 0.68. Pop spring (new entries, save, toggle knob): response 0.4, damping 0.52. Swipe settle spring: response 0.36, damping 0.6. Press-down spring: response 0.26, damping 0.55.
 - Taps: buttons and cards squash to 94% and bounce back; list rows to 98%.
-- Toggles: the knob stretches while pressed and bounces into place.
+- Toggles: the knob stretches while pressed and bounces into place. A switch flips only when the finger lifts on it; sliding away cancels, and a scroll that starts on it never flips it.
 - Lists: a new entry pops in (scale from 92%), a deleted one slides out to the left.
 - Tabs: the highlight pill bounces to the new tab. The screen content change (changed in build 10 at the user's request) is (build 13) a "cascade from below": the new screen appears at once (0.16 s) and its blocks, top first, rise 54 pt with a springy bounce (response 0.5, damping 0.5, 0.055 s apart). Screens keep their normal look; only the entrance moves. All four screens stay alive in the background, so each tab remembers its scroll position and any page that was open.
 - Save: the Save button gives a small pop (105%) just before the screen closes.
@@ -170,8 +178,9 @@ Italian is the default, English is switchable. Every user-facing string lives in
 
 - [ ] Only the five tokens (plus derived `line` and `glow`) appear.
 - [ ] Every spacing value is on the 8px scale.
-- [ ] Every corner is radius 24.
-- [ ] No gradient or shadow outside the five listed above.
+- [ ] Every corner is 24, or one of the exceptions listed under Radius.
+- [ ] Every text size is on the list (72 only for the recap km).
+- [ ] No gradient or shadow outside the seven listed above.
 - [ ] Fonts are New York and SF Pro only.
 - [ ] Changing the accent in Settings recolours every accent element on this screen.
 - [ ] Both languages tested.
