@@ -48,9 +48,11 @@ struct RootView: View {
             tabScreen(.garage) { GarageView() }
             tabScreen(.fuel) { FuelView() }
             tabScreen(.profile) { ProfileView() }
-            FloatingBar(tab: $tab, onNew: { showNew = true })
+            FloatingBar(tab: $tab, onNew: { showNew = true },
+                        onNewFuel: { openRoute = .fuel; showNew = true })
                 .zIndex(10)
         }
+        .toastHost(bottom: Space.s8 + Space.s1)
         .sheet(isPresented: $showNew, onDismiss: { openRoute = nil }) {
             NewEntrySheet(initialRoute: openRoute)
                 .presentationDragIndicator(.visible)
@@ -241,6 +243,10 @@ struct FloatingBar: View {
     @Environment(\.appAccent) private var accent
     @Binding var tab: AppTab
     var onNew: () -> Void
+    /// Holding + (build 29): straight to a new fill-up.
+    var onNewFuel: () -> Void
+    /// Set when the hold fired, so lifting the finger afterwards does not also open the tiles.
+    @State private var heldOpen = false
     @Namespace private var ns
 
     var body: some View {
@@ -257,7 +263,10 @@ struct FloatingBar: View {
             .padding(.horizontal, Space.s1)
             .frosted()
 
-            Button(action: onNew) {
+            Button {
+                if heldOpen { heldOpen = false; return }
+                onNew()
+            } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 22, weight: .medium))
                     .foregroundStyle(Theme.surface)
@@ -266,6 +275,15 @@ struct FloatingBar: View {
                     .barShadow()
             }
             .buttonStyle(PressStyle())
+            // Opens while the finger is still down, like a context menu.
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.45).onEnded { _ in
+                    heldOpen = true
+                    Haptics.thump()
+                    onNewFuel()
+                }
+            )
+            .accessibilityAction(named: Text("Nuovo rifornimento")) { onNewFuel() }
         }
         .padding(.horizontal, Space.s2)
         .padding(.bottom, Space.s1)
@@ -351,6 +369,7 @@ struct NewEntrySheet: View {
                             tile(.expense, "receipt", "Spesa", last: v.expenses.map { $0.date }.max())
                             tile(.odometer, "gauge", "Aggiorna contachilometri", last: v.readings.map { $0.date }.max())
                         }
+                        RoutineQuickRow(vehicle: v)
                     } else {
                         Text("Aggiungi prima un veicolo dal garage.")
                             .font(AppFont.serif(22)).foregroundStyle(Theme.ink)
@@ -366,6 +385,7 @@ struct NewEntrySheet: View {
                 )
             }
             .screenBackground()
+            .toastHost(bottom: Space.s4)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $route) { r in
                 if let v = vehicle {

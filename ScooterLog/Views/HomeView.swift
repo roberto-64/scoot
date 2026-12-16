@@ -117,7 +117,8 @@ struct HomeView: View {
         .padding(.top, Space.s4)
     }
 
-    private var upcoming: [UpcomingItem] { Upcoming.items(for: vehicles, lang: language) }
+    /// Routine items (tyres, oil top-up) live in Garage only; they never change the status line.
+    private var upcoming: [UpcomingItem] { Upcoming.items(for: vehicles, lang: language).filter { $0.routineKey == nil } }
 
     private var statusLine: some View {
         let late = upcoming.filter { $0.isOverdue }.count

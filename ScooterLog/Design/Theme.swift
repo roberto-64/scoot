@@ -142,6 +142,44 @@ enum Haptics {
         guard enabled else { return }
         UISelectionFeedbackGenerator().selectionChanged()
     }
+    /// Holding + opened the fill-up form.
+    static func thump() {
+        guard enabled else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    }
+
+    // MARK: Hold to confirm (build 29, copied from Cycle's payments; the user's choice)
+    // A DESIGN.md exception to "one haptic per action": a winding-up ratchet while held, then a "boing".
+
+    /// The hold is complete: a big thump that bounces twice and settles.
+    static func boing() {
+        guard enabled else { return }
+        let taps: [(UIImpactFeedbackGenerator.FeedbackStyle, CGFloat, Double)] = [(.heavy, 1.0, 0.09), (.medium, 0.75, 0.08), (.light, 0.5, 0)]
+        Task { @MainActor in
+            for (style, intensity, wait) in taps {
+                UIImpactFeedbackGenerator(style: style).impactOccurred(intensity: intensity)
+                if wait > 0 { try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000)) }
+            }
+        }
+    }
+
+    /// Crisp ticks that speed up and get stronger while something is held (`total` seconds). Cancel the task when
+    /// the finger lifts.
+    static func ratchet(total: Double) -> Task<Void, Never>? {
+        guard enabled else { return nil }
+        return Task { @MainActor in
+            let generator = UIImpactFeedbackGenerator(style: .rigid)
+            generator.prepare()
+            var elapsed = 0.0
+            while !Task.isCancelled && elapsed < total - 0.03 {
+                let t = elapsed / total
+                generator.impactOccurred(intensity: CGFloat(min(1, 0.4 + 0.6 * t)))
+                let gap = 0.11 - 0.08 * t
+                try? await Task.sleep(nanoseconds: UInt64(gap * 1_000_000_000))
+                elapsed += gap
+            }
+        }
+    }
 }
 
 // MARK: - Effects (only the ones listed in DESIGN.md, "Effects")

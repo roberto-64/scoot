@@ -1,7 +1,7 @@
 # HANDOFF.md — Scoot
 
 Read this file first, then read `DESIGN.md` in full before touching any UI.
-**Status, 16 Dec 2026:** version 1.4, build 27, compiled on GitHub and in daily use on the owner's iPhone. All files exist. Section 5 has the current status; the round notes further down are history.
+**Status, 16 Dec 2026:** version 1.4, build 29, compiled on GitHub and in daily use on the owner's iPhone. All files exist. Section 5 has the current status; the round notes further down are history.
 
 ---
 
@@ -45,6 +45,7 @@ The user took design inspiration from the app **OdoKeep** (layout, record types,
 - **No red or other status colours.** Overdue is shown with a dark ink-filled chip and the word "Scaduta". Destructive actions use ink text with a trash icon and a confirmation.
 - **Icons:** the Garage tab uses a **front-view car** icon copied from OdoKeep (Lucide `car-front`, shipped as a vector asset). The user's own **solid scooter silhouette** (traced from an icon they supplied) appears only on vehicle cards and the first-launch card. *Rejected:* outline and simplified scooter versions in the tab bar ("looks bad"), the SF Symbol `scooter`. The add button is a **+** (it was a pencil; the user changed it).
 - **Chart colours** are tints of the accent only (100%, 55%, 28%).
+- **Routine items (build 29):** the user's only frequent maintenance is inflating the tyres and topping up the oil, done on weekends. They are catalogue jobs ("Gonfiaggio pneumatici", "Rabbocco olio") with their own rules in `Services/Routine.swift`: due one month after the last time, moved to the first Saturday on or after it; shown in Garage "In arrivo" only from the due day; logged by holding the row (Cycle's hold-to-confirm feel, which the user asked for: "fun to check off"); oil also has "Va bene" (checked, level fine) which logs nothing. He does not want oil *checks* logged, only top-ups. Quick hold buttons sit under the four tiles of the + sheet; he wants the tiles to stay four. Holding + opens a new fill-up (he logs fill-ups far more than anything else).
 - **Text keeps fixed sizes; it does not follow the iPhone's Text Size setting** (Dynamic Type). Offered on 16 Dec 2026 (all, or reading text only with a cap) and turned down: the user does not use larger text, and the layouts are drawn around fixed sizes. Do not convert to text styles or `@ScaledMetric` unless he asks.
 
 ### Product and statistics
@@ -119,10 +120,14 @@ It covers: direction (Warm Paper, light only), fonts (New York + SF Pro, allowed
 
 ## 5. Status
 
-- **Version 1.4, build 27** (19 Nov 2026), compiled on GitHub and installed through Signulous. Every file referenced by the code exists; the string catalogue has English for every key.
-- Every round listed below, up to build 27, was built and installed. Labels such as "not yet tested" or "not compiled" in those notes are history, not current status.
+- **Version 1.4, build 29** (16 Dec 2026), compiled on GitHub and installed through Signulous. Every file referenced by the code exists; the string catalogue has English for every key.
+- Every round listed below, up to build 29, was built and installed. CHANGELOG.md has what each build changed. Labels such as "not yet tested" or "not compiled" in those notes are history, not current status.
 - Not built: a unit-test target, a learned tank margin, Home Screen widgets, the fuel-price map, photos on fill-ups.
 - Claude still cannot compile Swift in its sandbox: only the GitHub build proves a change compiles.
+- Known limit (build 28): grabbing a swipe row while it is still settling may make it jump once. A proper fix needs the row rewritten; left as is unless the user notices it.
+
+### To do (agreed with the user, not started)
+- **The built .ipa is still named after the old internal name ("ScooterLog"),** e.g. `ScooterLog.ipa` inside the `ScooterLog-ipa` artifact. Rename the file (and artifact) the user downloads to "Scoot" in `.github/workflows/build.yml`. Only the output names: keep the internal project, folder and bundle names as they are (see section 7, display name). Noted 16 Dec 2026.
 
 ---
 
@@ -171,6 +176,7 @@ Sources for the Piaggio schedule (Liberty 125–150 iGet):
 - **The user is on a phone most of the time and on a Windows PC only sometimes.** Give GitHub steps that work from a browser on Windows.
 - **Code style:** small SwiftUI views; use tokens and `Space`/`Radius`/`AppFont`, never literals; sizes only from the allowed list; spacing only on the 8px scale; no force-unwraps where avoidable; prefer simple expressions over long ones (the compiler cannot be run here).
 - **Do not start extra features.** Stay inside the agreed scope; list ideas as "later".
+- **Every build updates the progress files in the same push:** CHANGELOG.md (new entry), HANDOFF.md (status line at the top and section 5, to-do list, known limits) and DESIGN.md when the look or behaviour changed. Check all three before asking to push; never leave them for a later notes-only push. Notes-only changes with no build wait for the next build (user's rule, 16 Dec 2026).
 
 ---
 

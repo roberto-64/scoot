@@ -313,7 +313,7 @@ struct HistoryRow: View {
             let names = m.jobs.map { Catalog.displayName(jobKey: $0.jobKey, custom: $0.customName, lang: language) }.joined(separator: ", ")
             return ("wrench.and.screwdriver", "Manutenzione",
                     "\(names)\n\(m.date.short(locale)) · \(m.odometer.grouped(locale)) km" + searchExtra(m),
-                    m.total, m.vehicle?.displayName ?? "")
+                    m.total > 0 ? m.total : nil, m.vehicle?.displayName ?? "")   // free jobs (tyre air, oil top-up): no "0,00 €"
         case .expense(let e):
             let sub = e.title.isEmpty ? e.date.short(locale) : "\(e.title) · \(e.date.short(locale))"
             return (e.category.symbol, e.category.title, sub, e.amount, e.vehicle?.displayName ?? "")

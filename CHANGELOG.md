@@ -2,6 +2,21 @@
 
 Newest first. Dates are 2 and 3 November 2026.
 
+## Build 29
+
+Version 1.4 (29). Approved in the "Scoot – next build preview" page, 16 Dec 2026.
+- Holding + (0.45 s) opens a new fill-up straight away, while the finger is still down (one "thump" vibration); a tap still opens the four tiles. `FloatingBar.onNewFuel`, same path as the Shortcuts action.
+- Two routine items, new catalogue jobs: "Gonfiaggio pneumatici" (`tyre_air`, Pneumatici) and "Rabbocco olio" (`oil_topup`, Oli e filtri). No Piaggio interval exists (the Liberty manual only says "periodically"), so no PIAGGIO tag. Rules in `Services/Routine.swift`:
+  - Due one month after the last time, moved to the first Saturday on or after that day (the user does them on weekends). Never logged yet: due today. Past dates can be logged through Manutenzione as usual, and the countdown starts from them.
+  - Garage "In arrivo" shows them only from their due day. Hold the row (0.7 s): it fills from the bottom with a winding-up ratchet and ends with a "boing" and a small bounce (same feel as Cycle's payments). Let go early and it drains back. Done rows show a tick (tap it to take the entry back) and stay until the screen is left.
+  - Oil row also has "Va bene" (the level was fine): restarts the month without writing anything; kept in UserDefaults (`routineOK.<vehicle>.<job>`), not in backups. Undo from the toast.
+  - One notification, 9:00 on the due Saturday (other service items keep 30/7/1 days). Not counted in the Home status line.
+  - Logged as a one-job maintenance entry with no price; history rows with no price no longer show "0,00 €".
+- New-entry sheet: the four tiles are unchanged; under them a row of two quick buttons, "Gomme gonfiate" and "Olio aggiunto". Hold to log for today at the current km (a plain tap does nothing), then a toast with "Annulla".
+- New toast (`ToastCenter`/`.toastHost`): `ink` capsule, `surface` text, "Annulla" in bold, 3 s.
+- Docs: HANDOFF status, to-do (.ipa name), known limits and the "docs with every build" rule; DESIGN for all of the above, including the haptic exception.
+- Not tested on the phone: everything above. To check: hold + (form opens while holding; a tap still opens the tiles); hold a routine row and let go early; "Va bene" and its undo; the quick buttons in the sheet; the Saturday notification.
+
 ## Build 28
 
 Version 1.4 (28). Design cleanup and review of 15-16 Dec 2026 (approved point by point, shown in the "Scoot – next build preview" page).

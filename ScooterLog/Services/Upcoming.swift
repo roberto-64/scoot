@@ -12,6 +12,8 @@ struct UpcomingItem: Identifiable {
     let isDeadline: Bool
     /// True when the interval comes from the official Piaggio schedule.
     var isPiaggio: Bool = false
+    /// Set for routine items (tyre inflation, oil top-up): the job key. See Routine.swift.
+    var routineKey: String? = nil
     var state: DueState { DueState.from(days: days) }
 
     /// Already past: the date has passed, or the distance has passed (even when the app cannot
@@ -45,6 +47,8 @@ enum Upcoming {
     /// distance appears once it is estimated to fall inside the window (or its distance has passed).
     static func dueSoon(_ items: [UpcomingItem], window: Int = 30) -> [UpcomingItem] {
         items.filter { it in
+            // Routine items only show from their due day (they are monthly, so always "within 30 days").
+            if it.routineKey != nil { return (it.days ?? 0) <= 0 }
             if let d = it.days { return d <= window }
             if let k = it.kmLeft { return k <= 0 }
             return false
@@ -68,6 +72,7 @@ enum Upcoming {
                     let key = j.jobKey.isEmpty ? "custom:" + j.customName : j.jobKey
                     if seen.contains(key) { continue }
                     seen.insert(key)
+                    if Routine.isRoutine(key) { continue }   // added below with their own due date
                     guard j.ruleKm > 0 || j.ruleMonths > 0 else { continue }
                     let dueDate: Date? = j.ruleMonths > 0 ? m.date.addingMonths(j.ruleMonths) : nil
                     let dueKm: Int? = j.ruleKm > 0 ? m.odometer + j.ruleKm : nil
@@ -87,6 +92,16 @@ enum Upcoming {
                         days: days, kmLeft: kmLeft, dueDate: dueDate, isDeadline: false,
                         isPiaggio: Catalog.job(j.jobKey)?.source == .piaggio))
                 }
+            }
+            for key in Routine.keys {
+                let due = Routine.dueDate(v, key, now: now)
+                var item = UpcomingItem(
+                    id: "rt.\(v.uid).\(key)", vehicleUID: v.uid.uuidString, vehicleName: v.displayName,
+                    title: Catalog.displayName(jobKey: key, custom: "", lang: lang),
+                    subtitle: due.short(locale),
+                    days: daysBetween(now, due), kmLeft: nil, dueDate: due, isDeadline: false)
+                item.routineKey = key
+                out.append(item)
             }
         }
         return out.sorted { a, b in

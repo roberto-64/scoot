@@ -55,6 +55,7 @@ enum Catalog {
     static let jobs: [JobDef] = [
         // Oils and filters (Piaggio: oil, oil filter every 10,000 km or 12 months; air filter 10,000 km)
         JobDef(id: "oil_engine", category: "oil", it: "Cambio olio motore", en: "Engine oil change", km: 10000, months: 12, source: .piaggio),
+        JobDef(id: "oil_topup", category: "oil", it: "Rabbocco olio", en: "Oil top-up", months: 1),
         JobDef(id: "oil_filter", category: "oil", it: "Cambio filtro olio", en: "Oil filter change", km: 10000, months: 12, source: .piaggio),
         JobDef(id: "air_filter", category: "oil", it: "Cambio filtro aria", en: "Air filter change", km: 10000, source: .piaggio),
         JobDef(id: "fuel_filter", category: "oil", it: "Cambio filtro carburante", en: "Fuel filter change"),
@@ -72,6 +73,9 @@ enum Catalog {
         JobDef(id: "balancing", category: "tyres", it: "Equilibratura ruote", en: "Wheel balancing"),
         JobDef(id: "puncture", category: "tyres", it: "Riparazione foratura", en: "Puncture repair"),
         JobDef(id: "valve", category: "tyres", it: "Sostituzione valvola", en: "Valve replacement"),
+        // Routine (build 29, see Routine.swift): monthly, reminded on Saturdays. No Piaggio interval exists; the
+        // Liberty manual only says to check the pressure "periodically" and before riding.
+        JobDef(id: "tyre_air", category: "tyres", it: "Gonfiaggio pneumatici", en: "Tyre inflation", months: 1),
         JobDef(id: "tyre_season", category: "tyres", it: "Cambio stagionale", en: "Seasonal tyre change", carOnly: true),
         // Transmission, CVT (Piaggio: belt and rollers 20,000 km)
         JobDef(id: "belt", category: "transmission", it: "Sostituzione cinghia di trasmissione", en: "Drive belt replacement", km: 20000, source: .piaggio),

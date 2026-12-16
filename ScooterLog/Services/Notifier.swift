@@ -44,7 +44,8 @@ enum Notifier {
             }
             for item in Upcoming.items(for: vehicles, lang: lang, now: now) where !item.isDeadline {
                 guard let due = item.dueDate else { continue }
-                for off in [30, 7, 1] {
+                // Routine items (monthly): one reminder, at 9:00 on the due Saturday.
+                for off in (item.routineKey != nil ? [0] : [30, 7, 1]) {
                     guard let fire = nineAM(on: due.addingDays(-off)), fire > now else { continue }
                     planned.append(PlannedNotification(
                         id: "\(prefix)sv.\(item.id).\(off)",
