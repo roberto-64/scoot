@@ -2,6 +2,18 @@
 
 Newest first. Dates are 2 and 3 November 2026.
 
+## Build 30
+
+Version 1.4 (30). Approved in the next-build preview, 17 Dec 2026.
+- Routine items (tyre inflation, oil top-up) keep no odometer reading, only date and time:
+  - Maintenance form: when the only jobs chosen are routine ones, the odometer field is hidden and Salva works without it; adding any other job brings it back. Their interval controls are replaced by one line, "Prossima: 2 gennaio 2027" (first Saturday on or after one month later, month written in full).
+  - Held rows and quick buttons save no km either (`Routine.log`, odometer 0).
+  - History rows show the time instead of "· 0 km". Entries with km 0 never count as odometer readings (`Vehicle.odometerPoints`).
+  - One-time cleanup at launch (`Routine.clearOldKm`, flag `routineKmCleared`): km saved by build 29 on routine-only entries are cleared.
+  - Routine-only entries are left out of the PDF history for a buyer (monthly chores, not service history).
+- Build setup: the GitHub download is now "Scoot-ipa" with "Scoot.ipa" inside (was "ScooterLog-ipa" / "ScooterLog.ipa"). Internal names unchanged. From the to-do list.
+- Not tested on the phone: everything above. To check: a back-dated tyre inflation saves without km; history shows the time; the download name on GitHub.
+
 ## Build 29
 
 Version 1.4 (29). Approved in the "Scoot – next build preview" page, 16 Dec 2026.

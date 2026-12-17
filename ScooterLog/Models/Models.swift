@@ -115,7 +115,7 @@ final class Vehicle {
     var odometerPoints: [(date: Date, km: Int)] {
         var pts: [(date: Date, km: Int)] = [(createdAt, startOdometer)]
         for f in fuelEntries { pts.append((f.date, f.odometer)) }
-        for m in maintenance { pts.append((m.date, m.odometer)) }
+        for m in maintenance where m.odometer > 0 { pts.append((m.date, m.odometer)) }   // routine entries have no km
         for e in expenses where e.odometer > 0 { pts.append((e.date, e.odometer)) }
         for r in readings { pts.append((r.date, r.odometer)) }
         return pts

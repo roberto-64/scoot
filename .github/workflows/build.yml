@@ -50,13 +50,13 @@ jobs:
         run: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/ScooterLog.app Payload/
-          zip -qr ScooterLog.ipa Payload
+          zip -qr Scoot.ipa Payload
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: ScooterLog-ipa
-          path: ScooterLog.ipa
+          name: Scoot-ipa
+          path: Scoot.ipa
 
       - name: Upload build log
         if: always()

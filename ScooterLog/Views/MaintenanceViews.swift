@@ -83,7 +83,9 @@ struct MaintenanceEntryView: View {
 
     private var odo: Int { parseInt(odoText) }
     private var total: Double { drafts.reduce(0) { $0 + $1.total } }
-    private var canSave: Bool { !drafts.isEmpty && odo > 0 }
+    /// Only tyre inflation / oil top-up chosen (build 30): no odometer, the entry keeps just its date and time.
+    private var onlyRoutine: Bool { !drafts.isEmpty && drafts.allSatisfy { Routine.isRoutine($0.jobKey) } }
+    private var canSave: Bool { !drafts.isEmpty && (onlyRoutine || odo > 0) }
     private var pastWorkshops: [String] {
         var seen: [String] = []
         for m in vehicle.maintenance.sorted(by: { $0.date > $1.date }) where !m.workshop.isEmpty {
@@ -123,10 +125,12 @@ struct MaintenanceEntryView: View {
             .buttonStyle(PressStyle())
 
             Text("Dettagli del registro").eyebrow().padding(.top, Space.s1)
-            VStack(alignment: .leading, spacing: Space.s1) {
-                LineField(label: "Contachilometri", text: $odoText, unit: "km", keyboard: .numberPad, size: 40)
-                if editing == nil {
-                    Text("Ultima lettura: \(vehicle.currentOdometer.grouped(locale)) km").eyebrow()
+            if !onlyRoutine {
+                VStack(alignment: .leading, spacing: Space.s1) {
+                    LineField(label: "Contachilometri", text: $odoText, unit: "km", keyboard: .numberPad, size: 40)
+                    if editing == nil {
+                        Text("Ultima lettura: \(vehicle.currentOdometer.grouped(locale)) km").eyebrow()
+                    }
                 }
             }
             VStack(alignment: .leading, spacing: Space.s1) {
@@ -153,7 +157,7 @@ struct MaintenanceEntryView: View {
             guard !prefilled else { return }
             prefilled = true
             if let e = editing {
-                odoText = String(e.odometer)
+                odoText = e.odometer > 0 ? String(e.odometer) : String(vehicle.currentOdometer)
                 workshop = e.workshop
                 note = e.note
                 date = e.date
@@ -190,13 +194,13 @@ struct MaintenanceEntryView: View {
         if let e = editing {
             entry = e
             entry.date = date
-            entry.odometer = odo
+            entry.odometer = onlyRoutine ? 0 : odo
             entry.workshop = workshop.trimmingCharacters(in: .whitespaces)
             entry.note = note.trimmingCharacters(in: .whitespaces)
             for old in Array(entry.jobs) { context.delete(old) }
             for old in Array(entry.photos) { context.delete(old) }
         } else {
-            entry = MaintenanceEntry(date: date, odometer: odo,
+            entry = MaintenanceEntry(date: date, odometer: onlyRoutine ? 0 : odo,
                                      workshop: workshop.trimmingCharacters(in: .whitespaces),
                                      note: note.trimmingCharacters(in: .whitespaces))
             context.insert(entry)
@@ -301,6 +305,11 @@ struct JobCard: View {
                         LineField(label: "Prezzo unitario", text: $draft.priceText, unit: "€", size: 28)
                         LineField(label: "Quantità", text: $draft.qtyText, size: 28, placeholder: "1")
                     }
+                    if Routine.isRoutine(draft.jobKey) {
+                        // Routine jobs have a fixed rule (Routine.swift), so no interval controls here.
+                        Text(verbatim: Loc.tr("Prossima:", lang) + " " + Routine.saturdayOnOrAfter(date.addingMonths(1))
+                                .formatted(.dateTime.day().month(.wide).year().locale(locale))).eyebrow()
+                    } else {
                     VStack(alignment: .leading, spacing: Space.s1) {
                         HStack(spacing: Space.s1) {
                             Text("Prossima manutenzione").font(AppFont.sans(15, .semibold)).foregroundStyle(Theme.ink)
@@ -324,6 +333,7 @@ struct JobCard: View {
                             }
                         }
                         if !preview.isEmpty { Text(verbatim: preview).eyebrow() }
+                    }
                     }
                     HStack(spacing: Space.s2) {
                         SecondaryButton(title: "Cambia intervento", systemImage: "arrow.left.arrow.right") { onChange() }

@@ -97,7 +97,7 @@ struct RootView: View {
             }
         }
         .onChange(of: tab) { _, new in cascadeTokens[new.rawValue] += 1 }
-        .onAppear { reschedule(); takeQuickRoute(); checkWipe(); AutoBackup.runIfDue(vehicles: vehicles); checkRecap(); checkTank() }
+        .onAppear { Routine.clearOldKm(vehicles, context: context); reschedule(); takeQuickRoute(); checkWipe(); AutoBackup.runIfDue(vehicles: vehicles); checkRecap(); checkTank() }
         .onChange(of: quick.pending) { _, _ in takeQuickRoute() }
         .onChange(of: scenePhase) { _, p in
             if p == .active {

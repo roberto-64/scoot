@@ -59,11 +59,11 @@ enum Routine {
         return saturdayOnOrAfter(last.addingMonths(1))
     }
 
-    /// Logs the job for today at the current odometer, as a one-job maintenance entry with no price.
+    /// Logs the job now, as a one-job maintenance entry with no price and no odometer (build 30: just date and time).
     /// Returns the entry so it can be taken back.
     @discardableResult
     static func log(_ key: String, vehicle v: Vehicle, context: ModelContext, date: Date = Date()) -> MaintenanceEntry {
-        let entry = MaintenanceEntry(date: date, odometer: v.currentOdometer, workshop: "", note: "")
+        let entry = MaintenanceEntry(date: date, odometer: 0, workshop: "", note: "")
         context.insert(entry)
         entry.vehicle = v
         let job = MaintenanceJob(jobKey: key, customName: "", categoryKey: Catalog.job(key)?.category ?? "oil",
@@ -73,6 +73,22 @@ enum Routine {
         try? context.save()
         DataSignal.fire()
         return entry
+    }
+
+    /// One time (build 30): entries made with build 29 stored a km reading. Routine entries now keep no km, so
+    /// those readings are cleared from entries whose only jobs are routine ones.
+    static func clearOldKm(_ vehicles: [Vehicle], context: ModelContext) {
+        let flag = "routineKmCleared"
+        guard !UserDefaults.standard.bool(forKey: flag) else { return }
+        var changed = false
+        for v in vehicles {
+            for m in v.maintenance where m.odometer > 0 && !m.jobs.isEmpty && m.jobs.allSatisfy({ isRoutine($0.jobKey) }) {
+                m.odometer = 0
+                changed = true
+            }
+        }
+        if changed { try? context.save(); DataSignal.fire() }
+        UserDefaults.standard.set(true, forKey: flag)
     }
 
     /// Takes back an entry made by `log`.

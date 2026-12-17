@@ -41,7 +41,8 @@ struct SalesReport {
         let subtitle = String(format: t("%@ km al %@"), v.currentOdometer.grouped(loc), now.formatted(
             .dateTime.day().month(.wide).year().locale(loc)))
 
-        let entries = v.maintenance.sorted { $0.date > $1.date }
+        // Routine-only entries (tyre inflation, oil top-up) are monthly chores, not service history for a buyer.
+        let entries = v.maintenance.filter { m in !m.jobs.allSatisfy { Routine.isRoutine($0.jobKey) } }.sorted { $0.date > $1.date }
         let rows = entries.map { e -> Row in
             let names = e.jobs.map { Catalog.displayName(jobKey: $0.jobKey, custom: $0.customName, lang: lang) }
                 .filter { !$0.isEmpty }
