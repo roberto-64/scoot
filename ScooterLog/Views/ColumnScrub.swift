@@ -9,6 +9,8 @@ struct ColumnScrub: UIViewRepresentable {
     var count: Int
     var onSelect: (Int) -> Void
     var onEnd: () -> Void
+    /// A quick touch that did not move (build 31): the column under the finger. Called just before `onEnd`.
+    var onTap: ((Int) -> Void)? = nil
 
     func makeUIView(context: Context) -> ColumnScrubView {
         let v = ColumnScrubView()
@@ -21,6 +23,7 @@ struct ColumnScrub: UIViewRepresentable {
         v.count = count
         v.onSelect = onSelect
         v.onEnd = onEnd
+        v.onTap = onTap
     }
 }
 
@@ -28,7 +31,9 @@ final class ColumnScrubView: UIView, UIGestureRecognizerDelegate {
     var count = 0
     var onSelect: (Int) -> Void = { _ in }
     var onEnd: () -> Void = {}
+    var onTap: ((Int) -> Void)? = nil
 
+    private var startTime = Date()
     private weak var scroll: UIScrollView?
     private var press: UILongPressGestureRecognizer?
     private var lockedScrolling = false
@@ -84,6 +89,7 @@ final class ColumnScrubView: UIView, UIGestureRecognizerDelegate {
             lastIndex = -1
             decided = false
             startPoint = g.location(in: nil)
+            startTime = Date()
             report(g)
         case .changed:
             if !decided {
@@ -104,6 +110,10 @@ final class ColumnScrubView: UIView, UIGestureRecognizerDelegate {
             report(g)
         case .ended, .cancelled, .failed:
             if lockedScrolling { scroll?.isScrollEnabled = true; lockedScrolling = false }
+            // A tap: lifted (not cancelled by a scroll), never moved sideways, short.
+            if g.state == .ended, !decided, lastIndex >= 0, Date().timeIntervalSince(startTime) < 0.35 {
+                onTap?(lastIndex)
+            }
             lastIndex = -1
             decided = false
             onEnd()

@@ -16,6 +16,10 @@ struct HomeView: View {
     @State private var deadlineSheet: DeadlineRoute? = nil
     /// Month bar being held (index into the six bars); nil means the current month.
     @State private var heldMonth: Int? = nil
+    /// Month picked with a tap (build 31): the total, the breakdown and the list below show it. nil = current month.
+    /// Back to the current month when tapping it again or when the app goes to the background.
+    @State private var pinnedMonth: Int? = nil
+    @Environment(\.scenePhase) private var scenePhase
     /// Last month that was held. The legend keeps showing it while it slides away.
     @State private var legendMonth: Int = 0
     /// Width of the bars row, to know how many lines the legend needs.
@@ -55,6 +59,8 @@ struct HomeView: View {
                             .offset(y: slideAmount)
                             .animation(Motion.spring, value: slideAmount)
                             .cascadeIn(4)
+                        // The cards slide with an offset; keep room so the last row can still be reached.
+                        Color.clear.frame(height: pinnedMonth == nil ? 0 : slideAmount)
                     }
                 }
                 .background(TabTapHelper(tab: .home))
@@ -65,6 +71,9 @@ struct HomeView: View {
             .safeAreaInset(edge: .bottom) { Color.clear.frame(height: Space.s8 + Space.s2) }
             .screenBackground(glow: true)
             .toolbar(.hidden, for: .navigationBar)
+            .onChange(of: scenePhase) { _, p in
+                if p == .background { pinnedMonth = nil; slideAmount = 0 }
+            }
             .sheet(isPresented: $showVehicleForm) {
                 VehicleFormView()
                     .presentationDetents([.large])
@@ -201,7 +210,7 @@ struct HomeView: View {
     private var spendSection: some View {
         let summary = StatsEngine.summary(vehicles: vehicles, range: .m6, spread: false)
         let lastIndex = max(summary.months.count - 1, 0)
-        let sel = min(heldMonth ?? lastIndex, lastIndex)
+        let sel = min(heldMonth ?? pinnedMonth ?? lastIndex, lastIndex)
         let shown: MonthBucket? = summary.months.indices.contains(sel) ? summary.months[sel] : nil
         let thisMonth = shown?.total ?? 0
         let shownDate = shown?.id ?? Date()
@@ -244,7 +253,7 @@ struct HomeView: View {
                         SpendColumn(
                             bucket: m, unit: unit, cap: chartHeight,
                             everyday: current ? Theme.ink : Theme.line,
-                            yearly: (heldMonth == i) ? accent : accent.opacity(0.55))
+                            yearly: (i == (heldMonth ?? pinnedMonth)) ? accent : accent.opacity(0.55))
                         Text(verbatim: m.id.formatted(.dateTime.month(.narrow).locale(locale)))
                             .font(AppFont.sans(11, .semibold))
                             .foregroundStyle(current ? Theme.ink : Theme.muted)
@@ -267,20 +276,24 @@ struct HomeView: View {
                     onSelect: { i in
                         Haptics.tick()
                         legendMonth = i
-                        let items = MonthLegend.items(for: summary.months[i], language: language,
-                                                      locale: locale, width: legendWidth)
-                        let rows = MonthLegend.rows(of: items, width: legendWidth, locale: locale)
-                        let depth: CGFloat = rows == 0 ? 0 : Space.s2 + MonthLegend.height(rows: rows)
+                        let depth = legendDepth(summary.months[i], width: legendWidth)
                         withAnimation(Motion.spring) {
                             heldMonth = i
                             slideAmount = depth
                         }
                     },
                     onEnd: {
+                        // Back to the picked month (or the current one), with its breakdown if it is an older month.
+                        if let p = pinnedMonth, summary.months.indices.contains(p) { legendMonth = p }
+                        let depth = pinnedMonth.flatMap { summary.months.indices.contains($0) ? legendDepth(summary.months[$0], width: legendWidth) : nil } ?? 0
                         withAnimation(Motion.bounce) {
                             heldMonth = nil
-                            slideAmount = 0
+                            slideAmount = depth
                         }
+                    },
+                    onTap: { i in
+                        // Tap a month to keep it; tap the current month (or the picked one again) to go back.
+                        pinnedMonth = (i == lastIndex || i == pinnedMonth) ? nil : i
                     }
                 )
             )
@@ -295,11 +308,18 @@ struct HomeView: View {
                 .overlay(alignment: .topLeading) {
                     MonthLegendView(items: legendItems)
                         .padding(.top, Space.s2)
-                        .opacity(heldMonth == nil ? 0 : 1)
-                        .animation(Motion.fade, value: heldMonth == nil)
+                        .opacity(heldMonth == nil && pinnedMonth == nil ? 0 : 1)
+                        .animation(Motion.fade, value: heldMonth == nil && pinnedMonth == nil)
                 }
-                .accessibilityHidden(heldMonth == nil)
+                .accessibilityHidden(heldMonth == nil && pinnedMonth == nil)
         }
+    }
+
+    /// How far the cards below slide down to uncover a month's breakdown.
+    private func legendDepth(_ bucket: MonthBucket, width: CGFloat) -> CGFloat {
+        let items = MonthLegend.items(for: bucket, language: language, locale: locale, width: width)
+        let rows = MonthLegend.rows(of: items, width: width, locale: locale)
+        return rows == 0 ? 0 : Space.s2 + MonthLegend.height(rows: rows)
     }
 
     private func vehicleCard(_ v: Vehicle) -> some View {
@@ -327,13 +347,38 @@ struct HomeView: View {
         .padding(.top, Space.s3)
     }
 
+    /// The first day of the picked month, if a month is picked (same six months as the bars).
+    private var pickedMonthStart: Date? {
+        guard let p = pinnedMonth else { return nil }
+        let months = StatsEngine.summary(vehicles: vehicles, range: .m6, spread: false).months
+        return months.indices.contains(p) ? months[p].id : nil
+    }
+
     private var recentSection: some View {
-        let recent = HistoryEntry.recent(vehicles, limit: 5)
+        let start = pickedMonthStart
+        let recent: [HistoryEntry] = {
+            guard let s = start else { return HistoryEntry.recent(vehicles, limit: 5) }
+            let end = Calendar.current.date(byAdding: .month, value: 1, to: s) ?? s
+            // Every entry of the picked month, newest first.
+            return vehicles.flatMap { HistoryEntry.all($0) }.filter { $0.date >= s && $0.date < end }.sorted { $0.date > $1.date }
+        }()
+        let monthName = start?.formatted(.dateTime.month(.wide).locale(locale)) ?? ""
         return VStack(alignment: .leading, spacing: 0) {
+            if let _ = start, recent.isEmpty {
+                Text("Attività di \(monthName)").eyebrow().padding(.top, Space.s3).padding(.bottom, Space.s1)
+                Text("Niente registrato in \(monthName).").font(AppFont.sans(15)).foregroundStyle(Theme.muted)
+                    .padding(.vertical, Space.s2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .top) { Hairline() }
+            }
             if !recent.isEmpty {
                 NavigationLink { ActivityView() } label: {
                     HStack {
-                        Text("Attività recente").eyebrow()
+                        if start != nil {
+                            Text("Attività di \(monthName)").eyebrow()
+                        } else {
+                            Text("Attività recente").eyebrow()
+                        }
                         Spacer()
                         Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(accent)
                     }

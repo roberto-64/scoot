@@ -581,6 +581,16 @@
         }
       }
     },
+    "Attività di %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activity in %@"
+          }
+        }
+      }
+    },
     "Attività recente": {
       "localizations": {
         "en": {
@@ -2177,6 +2187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing due in the next 30 days."
+          }
+        }
+      }
+    },
+    "Niente registrato in %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing logged in %@."
           }
         }
       }

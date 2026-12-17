@@ -1,7 +1,7 @@
 # HANDOFF.md — Scoot
 
 Read this file first, then read `DESIGN.md` in full before touching any UI.
-**Status, 17 Dec 2026:** version 1.4, build 30, compiled on GitHub and in daily use on the owner's iPhone. All files exist. Section 5 has the current status; the round notes further down are history.
+**Status, 17 Dec 2026:** version 1.4, build 31, compiled on GitHub and in daily use on the owner's iPhone. All files exist. Section 5 has the current status; the round notes further down are history.
 
 ---
 
@@ -120,8 +120,8 @@ It covers: direction (Warm Paper, light only), fonts (New York + SF Pro, allowed
 
 ## 5. Status
 
-- **Version 1.4, build 30** (17 Dec 2026), compiled on GitHub and installed through Signulous. Every file referenced by the code exists; the string catalogue has English for every key.
-- Every round listed below, up to build 30, was built and installed. CHANGELOG.md has what each build changed. Labels such as "not yet tested" or "not compiled" in those notes are history, not current status.
+- **Version 1.4, build 31** (17 Dec 2026), compiled on GitHub and installed through Signulous. Every file referenced by the code exists; the string catalogue has English for every key.
+- Every round listed below, up to build 31, was built and installed. CHANGELOG.md has what each build changed. Labels such as "not yet tested" or "not compiled" in those notes are history, not current status.
 - Not built: a unit-test target, a learned tank margin, Home Screen widgets, the fuel-price map, photos on fill-ups.
 - Claude still cannot compile Swift in its sandbox: only the GitHub build proves a change compiles.
 - Known limit (build 28): grabbing a swipe row while it is still settling may make it jump once. A proper fix needs the row rewritten; left as is unless the user notices it.

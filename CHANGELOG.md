@@ -2,6 +2,12 @@
 
 Newest first. Dates are 2 and 3 November 2026.
 
+## Build 31
+
+Version 1.4 (31). Approved in the next-build preview, 17 Dec 2026.
+- Home: tap a month bar to pick that month. It stays dark; "Spesa di <mese>" and the total switch to it; an older month keeps its breakdown (Carburante, Bollo, ...) under the chart, with the cards below pushed down as while holding; the list becomes "Attività di <mese>" with every entry of that month, newest first ("Niente registrato in <mese>." when empty). Tap the current month, or the picked one again, to go back; Home also returns to the current month when the app goes to the background. Holding and sliding across the bars works as before and returns to the picked month on release. `ColumnScrub.onTap` (quick touch, no sideways move, under 0.35 s), `HomeView.pinnedMonth`.
+- Not tested on the phone. To check: tap November and back to December; hold-and-slide while a month is picked; scroll the page starting on the bars (must not pick a month); reopen the app.
+
 ## Build 30
 
 Version 1.4 (30). Approved in the next-build preview, 17 Dec 2026.
