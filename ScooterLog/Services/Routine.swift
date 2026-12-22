@@ -5,8 +5,9 @@ import SwiftData
 /// (so they can also be logged, or back-dated, through Manutenzione), but they behave differently in "In arrivo":
 /// - Due one month after the last time, moved to the first Saturday on or after that day (the user does these on
 ///   weekends). Never logged yet: due today.
-/// - Shown in Garage > "In arrivo" only from their due day, held down there to log them.
-/// - Not counted in the Home status line, and notified once, at 9:00 on the due Saturday.
+/// - Shown in "In arrivo" (vehicle page) only from their due day, held down there to log them.
+/// - Named in the Home status line from their due day (build 32), never counted as deadlines, and notified once, at
+///   9:00 on the due Saturday.
 /// - "Va bene" (oil only): the level was fine. It restarts the month without writing anything in the history; the
 ///   date is kept in UserDefaults (`routineOK.<vehicle>.<job>`), so it is not part of backups (harmless).
 enum Routine {

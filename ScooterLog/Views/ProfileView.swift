@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Profile tab: name card, yearly activity, vehicles list and backup card.
+/// Profile tab: name card, vehicles list and backup card.
 /// The gear at the top right opens Settings.
 struct ProfileView: View {
     @Environment(\.appAccent) private var accent
@@ -11,7 +11,6 @@ struct ProfileView: View {
     @AppStorage("userName") private var userName = ""
     @AppStorage("lastBackup") private var lastBackup: Double = 0
 
-    @State private var year = Calendar.current.component(.year, from: Date())
     @State private var showNewVehicle = false
     @State private var editName = false
     @State private var draftName = ""
@@ -29,9 +28,8 @@ struct ProfileView: View {
                 VStack(alignment: .leading, spacing: Space.s3) {
                     header.cascadeIn(0)
                     nameCard.cascadeIn(1)
-                    activitySection.cascadeIn(2)
-                    vehiclesSection.cascadeIn(3)
-                    backupCard.cascadeIn(4)
+                    vehiclesSection.cascadeIn(2)
+                    backupCard.cascadeIn(3)
                 }
                 .background(TabTapHelper(tab: .profile))
                 .padding(.horizontal, Space.s2)
@@ -124,76 +122,6 @@ struct ProfileView: View {
         let countText = count == 1 ? Text("1 registrazione") : Text("\(count) registrazioni")
         guard let since = vehicles.map({ $0.createdAt }).min() else { return countText }
         return countText + Text(verbatim: " · ") + Text("dal") + Text(verbatim: " " + since.short(locale))
-    }
-
-    // MARK: Activity
-
-    private var years: [Int] {
-        let cal = Calendar.current
-        var set = Set(StatsEngine.items(vehicles).map { cal.component(.year, from: $0.date) })
-        set.insert(cal.component(.year, from: Date()))
-        return set.sorted(by: >)
-    }
-
-    private var activitySection: some View {
-        let s = StatsEngine.summary(vehicles: vehicles, range: .year(year), spread: false)
-        return VStack(alignment: .leading, spacing: Space.s2) {
-            HStack {
-                SectionTitle(title: "La tua attività")
-                Spacer()
-                yearChip
-            }
-            StatGrid(cells: [
-                StatCellData(title: "Registrazioni", value: String(s.entryCount)),
-                StatCellData(title: "Spesa", value: s.total.money(locale)),
-                StatCellData(title: "Distanza",
-                             value: s.distance.map { $0.grouped(locale) + " km" } ?? "–",
-                             available: s.distance != nil),
-                StatCellData(title: "Costo / mese", value: s.perMonth.money(locale))
-            ])
-            if !s.split.isEmpty {
-                Text("Dove vanno i soldi").eyebrow().padding(.top, Space.s1)
-                SplitBar(slices: s.split)
-            }
-            NavigationLink { StatsView() } label: {
-                HStack {
-                    Text("Vedi il riepilogo completo")
-                        .font(AppFont.sans(15, .semibold))
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                }
-                .foregroundStyle(accent)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(PressStyle())
-            .padding(.top, Space.s1)
-        }
-    }
-
-    private var yearChip: some View {
-        let shape = RoundedRectangle(cornerRadius: Radius.base, style: .continuous)
-        return Menu {
-            ForEach(years, id: \.self) { y in
-                Button {
-                    year = y
-                    Haptics.tick()
-                } label: {
-                    Text(verbatim: String(y))
-                }
-            }
-        } label: {
-            HStack(spacing: Space.s1) {
-                Text(verbatim: String(year)).font(AppFont.sans(13, .semibold)).monospacedDigit()
-                Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold))
-            }
-            .foregroundStyle(Theme.ink)
-            .padding(.horizontal, Space.s2)
-            .frame(height: Space.s4)
-            .background(Theme.surface, in: shape)
-            .overlay(shape.stroke(Theme.line, lineWidth: 1))
-            .cardShadow()
-        }
     }
 
     // MARK: Vehicles

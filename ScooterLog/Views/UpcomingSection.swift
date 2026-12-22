@@ -1,104 +1,63 @@
 import SwiftUI
 import SwiftData
 
-struct GarageView: View {
+/// "In arrivo" (build 32: on the vehicle page, before that in the Garage tab): what is due within 30 days or
+/// already overdue, plus the routine items (tyres, oil) from their due day, held down here to log them.
+struct UpcomingSection: View {
     @Environment(\.locale) private var locale
     @Environment(\.appAccent) private var accent
-    @AppStorage("language") private var language = "it"
-    @Query(sort: \Vehicle.createdAt) private var vehicles: [Vehicle]
-    @State private var showNew = false
-    @State private var deadlineSheet: DeadlineRoute? = nil
     @Environment(\.modelContext) private var context
-    /// Routine items logged on this visit: they stay in the list, ticked, until the screen is left (item, entry).
+    @AppStorage("language") private var language = "it"
+    let vehicles: [Vehicle]
+    /// Bumped by the page to draw attention to the list: a small swell and an accent glow that fades.
+    var attention: Int = 0
+    /// Routine items logged on this visit: they stay in the list, ticked, until the page is left (item, entry).
     @State private var justDone: [DoneRoutine] = []
     /// Bumped on every data change: "Va bene" is kept in UserDefaults, which SwiftUI does not watch.
     @State private var refresh = 0
+    @State private var swell = false
+    @State private var glow = false
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Space.s3) {
-                    HStack {
-                        Text("Il mio garage").font(AppFont.serif(32)).foregroundStyle(Theme.ink)
-                        Spacer()
-                        Button { showNew = true } label: { IconSquare(systemName: "plus", filled: true) }
-                            .buttonStyle(PressStyle())
-                    }
-                    .cascadeIn(0)
-                    if vehicles.isEmpty {
-                        Text("Nessun veicolo. Tocca + per aggiungerne uno.")
-                            .font(AppFont.sans(15)).foregroundStyle(Theme.muted)
-                            .cascadeIn(1)
-                    }
-                    ForEach(vehicles) { v in garageCard(v).cascadeIn(1) }
-                    upcomingSection.cascadeIn(2)
-                }
-                .background(TabTapHelper(tab: .garage))
-                .padding(.horizontal, Space.s2)
-                .padding(.top, Space.s2)
+        list
+            .background {
+                RoundedRectangle(cornerRadius: Radius.base, style: .continuous)
+                    .fill(accent.opacity(glow ? 0.16 : 0))
+                    .padding(-Space.s1)
             }
-            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: Space.s8 + Space.s2) }
-            .screenBackground(glow: true)
+            .scaleEffect(swell ? 1.04 : 1)
+            .onChange(of: attention) { _, _ in callAttention() }
             .onDisappear { justDone.removeAll() }
-            .onReceive(NotificationCenter.default.publisher(for: .dataChanged)) { _ in refresh += 1 }
-            .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $showNew) {
-                VehicleFormView()
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
-                    .presentationCornerRadius(Radius.base)
-                    .presentationBackground(Theme.bg)
+            .onReceive(NotificationCenter.default.publisher(for: .dataChanged)) { _ in
+                refresh += 1
+                // The history is on the same page: an entry deleted there must not stay ticked here.
+                justDone.removeAll { gone($0.entry) }
             }
-            .sheet(item: $deadlineSheet) { r in
-                DeadlineSheet(vehicle: r.vehicle, kind: r.kind)
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
-                    .presentationCornerRadius(Radius.base)
-                    .presentationBackground(Theme.bg)
-            }
-        }
     }
 
-    private func garageCard(_ v: Vehicle) -> some View {
-        VStack(spacing: 0) {
-            NavigationLink {
-                VehicleDetailView(vehicle: v)
-            } label: {
-                VStack(alignment: .leading, spacing: Space.s3) {
-                    HStack(spacing: Space.s2) {
-                        VehicleBadge()
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: "\(v.make) \(v.model)").font(AppFont.sans(13)).foregroundStyle(Theme.muted)
-                            Text(verbatim: v.displayName).font(AppFont.serif(22)).foregroundStyle(Theme.ink)
-                        }
-                        Spacer()
-                    }
-                    HStack(alignment: .firstTextBaseline, spacing: Space.s1) {
-                        Text(v.currentOdometer.grouped(locale)).font(AppFont.serif(40)).foregroundStyle(Theme.ink).monospacedDigit()
-                        Text(verbatim: "km").font(AppFont.sans(15)).foregroundStyle(Theme.muted)
-                        Spacer()
-                        Text(verbatim: String(v.year)).font(AppFont.sans(15)).foregroundStyle(Theme.muted)
-                    }
-                }
-                .padding(Space.s2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(PressStyle())
-            Hairline()
-            DeadlineCells(vehicle: v) { kind in deadlineSheet = DeadlineRoute(vehicle: v, kind: kind) }
+    private func gone(_ e: MaintenanceEntry) -> Bool { e.isDeleted || e.modelContext == nil }
+
+    /// The swell follows `Motion` (none with animations off); the glow is only a fade, so it always shows.
+    private func callAttention() {
+        withAnimation(.easeOut(duration: 0.15)) { glow = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            withAnimation(.easeOut(duration: 0.9)) { glow = false }
         }
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.base, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Radius.base, style: .continuous).stroke(Theme.line, lineWidth: 1))
-        .cardShadow()
+        guard Motion.enabled else { return }
+        withAnimation(Motion.bounce) { swell = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+            withAnimation(Motion.bounce) { swell = false }
+        }
     }
 
     @ViewBuilder
-    private var upcomingSection: some View {
+    private var list: some View {
         let _ = refresh
+        // A vehicle just deleted (or replaced by a restored backup) must not be read any more: that crashes.
+        let live = vehicles.filter { !$0.isDeleted && $0.modelContext != nil }
         let doneIDs = Set(justDone.map { $0.item.id })
-        let items = Upcoming.dueSoon(Upcoming.items(for: vehicles, lang: language)).filter { !doneIDs.contains($0.id) }
-        if !vehicles.isEmpty {
+        let items = Upcoming.dueSoon(Upcoming.items(for: live, lang: language)).filter { !doneIDs.contains($0.id) }
+        if !live.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: Space.s1) {
                     Text("In arrivo").eyebrow()
@@ -148,7 +107,7 @@ struct GarageView: View {
         vehicles.first { $0.uid.uuidString == it.vehicleUID }
     }
 
-    /// Held down: logs the routine job for today and keeps the row, ticked, until the screen is left.
+    /// Held down: logs the routine job for today and keeps the row, ticked, until the page is left.
     private func logRoutine(_ it: UpcomingItem, _ key: String) {
         guard let v = vehicle(for: it) else { return }
         let entry = Routine.log(key, vehicle: v, context: context)
@@ -160,7 +119,7 @@ struct GarageView: View {
         guard let i = justDone.firstIndex(where: { $0.item.id == id }) else { return }
         let d = justDone[i]
         withAnimation(Motion.spring) { justDone.remove(at: i) }
-        Routine.undo(d.entry, context: context)
+        if !gone(d.entry) { Routine.undo(d.entry, context: context) }
         Haptics.tick()
     }
 
@@ -194,7 +153,7 @@ struct GarageView: View {
     }
 }
 
-/// A routine item logged on this visit to Garage (see `GarageView.justDone`).
+/// A routine item logged on this visit to the page (see `UpcomingSection.justDone`).
 struct DoneRoutine: Identifiable {
     let item: UpcomingItem
     let entry: MaintenanceEntry

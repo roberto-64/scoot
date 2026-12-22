@@ -334,7 +334,7 @@ struct SecondaryButton: View {
     }
 }
 
-/// 40 pt icon square. Filled uses the accent (Garage "+" only).
+/// 40 pt icon square. Filled uses the accent (not used at the moment: the Garage "+" went with that tab in build 32).
 struct IconSquare: View {
     @Environment(\.appAccent) private var accent
     let systemName: String

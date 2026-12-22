@@ -3,7 +3,7 @@ import SwiftData
 import UniformTypeIdentifiers
 
 enum AppTab: Int, Hashable {
-    case home, garage, fuel, profile
+    case home, stats, fuel, profile
 }
 
 enum NewRoute: Hashable {
@@ -18,9 +18,18 @@ struct RootView: View {
     @AppStorage("alerts") private var alerts = true
     @AppStorage("lastBackup") private var lastBackup: Double = 0
     @AppStorage("backupReminderDays") private var reminderDays = 30
-    /// Month ("2026-10") whose recap pop-up has already been shown.
+    /// Month ("2026-10") whose recap pop-up has already been shown and closed.
     @AppStorage("recapSeen") private var recapSeen = ""
     @State private var recapRef: RecapRef? = nil
+    /// The month to mark as seen when the sheet closes. Empty = do not mark.
+    @State private var recapShown = ""
+    /// Last year whose recap pop-up has been shown and closed. See `checkYear`.
+    @AppStorage("yearSeen") private var yearSeen = 0
+    @State private var yearRef: YearRef? = nil
+    /// The year to mark as seen when the sheet closes (`yearRef` is already nil by then). 0 = do not mark.
+    @State private var yearShown = 0
+    /// A recap (monthly or yearly) has already come up since the app was opened: the other one waits for the next open.
+    @State private var recapThisOpen = false
     /// Fill-up whose "last two tanks" pop-up has already been shown, and the one that was in the app when it
     /// last went to the background (the pop-up waits for the next open, not the moment of saving).
     @AppStorage("tankSeen") private var tankSeen = ""
@@ -44,8 +53,10 @@ struct RootView: View {
         ZStack(alignment: .bottom) {
             // All four screens stay alive, so switching never has to build anything (no hiccup) and each
             // tab remembers where you were. The chosen one sits on top and fades in over the others.
-            tabScreen(.home) { HomeView(onAdd: { showNew = true }) }
-            tabScreen(.garage) { GarageView() }
+            tabScreen(.home) {
+                HomeView(onAdd: { showNew = true }, onStats: { withAnimation(Motion.spring) { tab = .stats } })
+            }
+            tabScreen(.stats) { StatsView() }
             tabScreen(.fuel) { FuelView() }
             tabScreen(.profile) { ProfileView() }
             FloatingBar(tab: $tab, onNew: { showNew = true },
@@ -61,8 +72,17 @@ struct RootView: View {
         }
         .background(
             // Own host view, so it never competes with the new-entry sheet above.
-            Color.clear.sheet(item: $recapRef) { ref in
+            Color.clear.sheet(item: $recapRef, onDismiss: recapClosed) { ref in
                 RecapSheet(vehicles: vehicles, month: ref.month)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+                    .presentationCornerRadius(Radius.base)
+                    .presentationBackground(Theme.bg)
+            }
+        )
+        .background(
+            Color.clear.sheet(item: $yearRef, onDismiss: yearClosed) { ref in
+                YearSheet(vehicles: vehicles, year: ref.year)
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
                     .presentationCornerRadius(Radius.base)
@@ -97,12 +117,14 @@ struct RootView: View {
             }
         }
         .onChange(of: tab) { _, new in cascadeTokens[new.rawValue] += 1 }
-        .onAppear { Routine.clearOldKm(vehicles, context: context); reschedule(); takeQuickRoute(); checkWipe(); AutoBackup.runIfDue(vehicles: vehicles); checkRecap(); checkTank() }
+        .onAppear { Routine.clearOldKm(vehicles, context: context); reschedule(); takeQuickRoute(); checkWipe(); AutoBackup.runIfDue(vehicles: vehicles); checkRecap(); checkYear(); checkTank() }
         .onChange(of: quick.pending) { _, _ in takeQuickRoute() }
         .onChange(of: scenePhase) { _, p in
             if p == .active {
-                reschedule(); checkWipe(); AutoBackup.runIfDue(vehicles: vehicles); checkRecap(); checkTank()
+                reschedule(); checkWipe(); AutoBackup.runIfDue(vehicles: vehicles); checkRecap(); checkYear(); checkTank()
             } else if p == .background {
+                // Really left: what waits for "the next open" may show from here on.
+                recapThisOpen = false
                 armTank()
                 // Protect what was logged today right away (only rewrites if something changed).
                 AutoBackup.runIfDue(vehicles: vehicles)
@@ -112,11 +134,15 @@ struct RootView: View {
         }
         .onChange(of: locked) { _, nowLocked in
             if nowLocked {
+                // Closed by the lock, not by hand: they come back after unlocking.
+                recapShown = ""
                 recapRef = nil
+                yearShown = 0
+                yearRef = nil
                 // Closed by the lock before it was read: let it come back after unlocking.
                 if tankRecap != nil { tankRecap = nil; tankSeen = "" }
             } else {
-                checkWipe(); checkRecap(); checkTank()
+                checkWipe(); checkRecap(); checkYear(); checkTank()
             }
         }
         .onChange(of: language) { _, _ in reschedule() }
@@ -149,8 +175,6 @@ struct RootView: View {
         showNew = true
     }
 
-    /// On the first open of a new month, shows the recap of the month that just ended (once).
-    /// Nothing opens while the Face ID lock is up, over another sheet, or when the month has no data.
     /// If Scoot had entries when it last left the screen and now opens empty, something wiped it:
     /// show the alarm with the newest automatic backup (looked up off the main thread, it may download).
     private func checkWipe() {
@@ -162,7 +186,10 @@ struct RootView: View {
                 let found = AutoBackup.latest()
                 DispatchQueue.main.async {
                     guard wipeAlarm == nil, AutoBackup.entryCount(vehicles) == 0 else { return }
+                    recapShown = ""
                     recapRef = nil
+                    yearShown = 0
+                    yearRef = nil
                     tankRecap = nil
                     Haptics.warning()
                     withAnimation(Motion.spring) { wipeAlarm = WipeAlarm(knownCount: known, found: found) }
@@ -195,19 +222,62 @@ struct RootView: View {
         restore(data, count: AutoBackup.entryCount(file))
     }
 
+    /// On the first open of a new month, shows the recap of the month that just ended (once).
+    /// Nothing opens while the Face ID lock is up, over another sheet, or when the month has no data.
     private func checkRecap() {
-        guard !locked, !showNew, recapRef == nil, wipeAlarm == nil, scenePhase != .background else { return }
-        let previous = Date().startOfMonth.addingMonths(-1)
-        let key = RecapKey.string(previous)
-        guard previous >= RecapStart.date, recapSeen != key else { return }
-        let days = KmStats.perDay(vehicles, since: RecapStart.date)
-        guard MonthRecap.hasData(vehicles: vehicles, month: previous, perDay: days) else { return }
-        recapSeen = key
-        // A short wait so the app has finished appearing (or unlocking) before the sheet slides up.
-        let ref = RecapRef(month: previous)
+        guard let month = monthDue else { return }
+        // A short wait so the app has finished appearing (or unlocking) before the sheet slides up. Only then is it
+        // decided: if something else is open by now (+ tapped at once), the recap waits for the next open.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
-            if !locked { recapRef = ref }
+            guard recapSeen != RecapKey.string(month), nothingOpen else { return }
+            recapThisOpen = true
+            recapShown = RecapKey.string(month)
+            recapRef = RecapRef(month: month)
         }
+    }
+
+    /// The month that just ended, when its recap has something to say and was not seen yet.
+    private var monthDue: Date? {
+        let previous = Date().startOfMonth.addingMonths(-1)
+        guard previous >= RecapStart.date, recapSeen != RecapKey.string(previous) else { return nil }
+        let days = KmStats.perDay(vehicles, since: RecapStart.date)
+        return MonthRecap.hasData(vehicles: vehicles, month: previous, perDay: days) ? previous : nil
+    }
+
+    private func recapClosed() {
+        if !recapShown.isEmpty { recapSeen = recapShown }
+    }
+
+    /// The yearly recap opens by itself on 31 December, or on the first open after it (then it is about the year that
+    /// just ended). When a monthly recap is due too, that one goes first and the year waits for the next open.
+    /// Both recaps count as seen only once closed by hand.
+    private func checkYear() {
+        let cal = Calendar.current
+        let today = cal.dateComponents([.year, .month, .day], from: Date())
+        guard let thisYear = today.year else { return }
+        let year = (today.month == 12 && today.day == 31) ? thisYear : thisYear - 1
+        // Seen "in the future": the iPhone's date had been moved forward to try it. Forget it, so the real one shows.
+        if yearSeen > year { yearSeen = year }
+        // Never for years before Scoot was in real use (old entries can be dated earlier).
+        guard year >= cal.component(.year, from: RecapStart.date), yearSeen < year,
+              YearSummary.years(vehicles).contains(year), monthDue == nil else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+            guard yearSeen < year, nothingOpen else { return }
+            recapThisOpen = true
+            yearShown = year
+            yearRef = YearRef(year: year)
+        }
+    }
+
+    /// The Face ID lock and the missing-data alarm set `yearShown` to 0 first.
+    private func yearClosed() {
+        yearSeen = max(yearSeen, yearShown)
+    }
+
+    /// Room for a recap: no lock, no alarm, no other pop-up, form or sheet anywhere, and none shown since the app opened.
+    private var nothingOpen: Bool {
+        !locked && !showNew && recapRef == nil && yearRef == nil && !recapThisOpen
+            && tankRecap == nil && wipeAlarm == nil && scenePhase != .background && !FilesPicker.somethingPresented
     }
 
     /// When the app leaves the screen, remembers the latest fill-up. The next time the app opens, the
@@ -218,12 +288,12 @@ struct RootView: View {
 
     /// On the first open after a fill-up, shows the last two tanks (once per fill-up).
     private func checkTank() {
-        guard !locked, !showNew, recapRef == nil, tankRecap == nil, wipeAlarm == nil, scenePhase != .background else { return }
+        guard !locked, !showNew, recapRef == nil, yearRef == nil, tankRecap == nil, wipeAlarm == nil, scenePhase != .background else { return }
         guard let r = TankRecap.make(vehicles: vehicles, marginLiters: tankMargin),
               r.key == tankArmed, r.key != tankSeen else { return }
         // A short wait so the app has finished appearing, and the monthly recap (if any) goes first.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
-            guard !locked, !showNew, recapRef == nil, tankRecap == nil, tankSeen != r.key else { return }
+            guard !locked, !showNew, recapRef == nil, yearRef == nil, tankRecap == nil, tankSeen != r.key else { return }
             tankSeen = r.key
             withAnimation(Motion.spring) { tankRecap = r }
         }
@@ -253,10 +323,7 @@ struct FloatingBar: View {
         HStack(spacing: Space.s1) {
             HStack(spacing: 0) {
                 tabButton(.home) { Image(systemName: "house").font(.system(size: 20, weight: .medium)) }
-                tabButton(.garage) {
-                    Image("CarFront").renderingMode(.template).resizable().scaledToFit()
-                        .frame(width: Space.s3, height: Space.s3)
-                }
+                tabButton(.stats) { Image(systemName: "chart.bar").font(.system(size: 20, weight: .medium)) }
                 tabButton(.fuel) { Image(systemName: "fuelpump").font(.system(size: 20, weight: .medium)) }
                 tabButton(.profile) { Image(systemName: "person").font(.system(size: 20, weight: .medium)) }
             }
@@ -371,7 +438,7 @@ struct NewEntrySheet: View {
                         }
                         RoutineQuickRow(vehicle: v)
                     } else {
-                        Text("Aggiungi prima un veicolo dal garage.")
+                        Text("Aggiungi prima un veicolo dal profilo.")
                             .font(AppFont.serif(22)).foregroundStyle(Theme.ink)
                             .padding(.top, Space.s3)
                     }

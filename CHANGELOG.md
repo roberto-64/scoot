@@ -2,6 +2,28 @@
 
 Newest first. Dates are 2 and 3 November 2026.
 
+## Build 32
+
+Version 1.4 (32). Approved in the next-build preview, 21-22 Dec 2026.
+- **New tab order: Home, Statistiche, Carburante, Profilo.** The Garage tab is gone (one vehicle, never used).
+  - Statistiche is the old "Riepilogo" page as a tab (icon SF Symbol `chart.bar`), title "Statistiche". Same content. The link next to the month's spending on Home now reads "Statistiche ›" and switches to the tab.
+  - "In arrivo" moved to the vehicle page, between Scadenze and Storico (`Views/UpcomingSection.swift`, taken from `GarageView`, which is deleted). Same rows, hold to log, undo, "Va bene".
+  - Profile: "La tua attività" removed (Statistiche shows the same). Vehicles are listed and added there. Its year chip moved to the year card.
+  - "Aggiungi un veicolo dal garage" now says "dal profilo" (Carburante, new-entry sheet, PDF history).
+- **Home status line** can be tapped: it opens the vehicle page. With something due, the page glides down to "In arrivo", which swells slightly and glows for a moment. Routine items are now named on it from their due day: "Gonfiaggio pneumatici", "Rabbocco olio", "Pneumatici e olio"; after a deadline the short names ("1 scadenza in arrivo · Pneumatici").
+- **Year recap pop-up** (`YearSheet` in `Views/YearView.swift`): opens by itself on 31 December, or on the first open after it, once, for the year just ended. If December's monthly recap is due too, that one comes first and the year waits for the next open. Marked as seen (`yearSeen`) only when closed by hand; closed by Face ID it comes back.
+  - Entrance (`Views/YearShow.swift`): the title bounces in word by word, Filippo rides across while the km count up (1.9 s, ratchet vibration), then a "boing", a pop and confetti. Tapping the km throws more confetti. With animations off everything is simply in place.
+  - "Condividi" makes one long image of the whole recap, amounts included.
+- **Year page and pop-up, new content:** the km compared with the straight-line distance from Rome to a city ("Più della distanza tra Roma e Copenaghen."), "Oltre alla benzina" (every other expense by type, biggest first, with the petrol and the total under it) and "I momenti dell'anno" (record week, cheapest petrol, month with the most km).
+- Fixed: the year page always showed the current year, so on 1 January it would have been almost empty. The card in Statistiche now has a year chip and starts from the newest year with entries.
+- Bug hunt before the push (22 Dec), fixed:
+  - The vehicle page closes by itself when its vehicle is deleted or replaced by a restored backup, instead of reading data that is gone (possible crash).
+  - Monthly and yearly recap count as seen only when closed by hand, and wait for the next open if any form, sheet or alert is up (`FilesPicker.somethingPresented`). Before, tapping + right after opening on the 1st, or the Face ID lock, could make the monthly one disappear for good.
+  - Everything Home counts as overdue is always listed in "In arrivo".
+  - Year recap: the petrol total and the month letters appear together with their rows.
+- Removed: `GarageView.swift`, the `CarFront` image and eight unused texts.
+- Not tested on the phone: everything above. To check: the four tabs; tap the status line with the tyres due; hold and undo a row on Filippo's page, then look at the status line; delete that entry from the history on the same page; the year chip; the pop-up on 31 December (to see it earlier, set the iPhone's date to 31 December, open Scoot, then set it back: the real one still shows); its image.
+
 ## Build 31
 
 Version 1.4 (31). Approved in the next-build preview, 17 Dec 2026.

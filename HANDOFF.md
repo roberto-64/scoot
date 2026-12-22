@@ -1,7 +1,7 @@
 # HANDOFF.md — Scoot
 
 Read this file first, then read `DESIGN.md` in full before touching any UI.
-**Status, 17 Dec 2026:** version 1.4, build 31, compiled on GitHub and in daily use on the owner's iPhone. All files exist. Section 5 has the current status; the round notes further down are history.
+**Status, 22 Dec 2026:** version 1.4, build 32 (build 31 is in daily use on the owner's iPhone). All files exist. Section 5 has the current status; the round notes further down are history.
 
 ---
 
@@ -13,8 +13,8 @@ What it does:
 - **Fuel:** log fill-ups (litres, price per litre, odometer, date) and estimate consumption in km/L.
 - **Maintenance:** log jobs (date, price, what was done, workshop). Each job carries its own "next service" rule (km, months, both, or never), as in the app OdoKeep.
 - **Italian deadlines:** RCA insurance, Bollo, Revisione, with alerts.
-- **Statistics:** totals, cost per month, cost per km, charts, split by category, yearly estimate.
-- **Profile:** activity summary, vehicles, backup/export.
+- **Statistics** (own tab since build 32): totals, cost per month, cost per km, charts, split by category, yearly estimate, yearly recap (also a pop-up on 31 December).
+- **Profile:** name, vehicles, backup/export, settings.
 - Supports several vehicles. The user's own vehicle is a Piaggio Liberty 125 (nickname "Filippo", first registered January 2023, about 33,600 km, petrol 95, air-cooled, probably rear drum brake).
 
 Defaults: km, litres, euros. **UI language Italian by default, English switchable** in Settings. No accounts, no plate number, no VIN, no email. All data stays on the phone.
@@ -43,10 +43,15 @@ The user took design inspiration from the app **OdoKeep** (layout, record types,
 - Five colour tokens, an 8px spacing scale, corner radius 24 with a few listed exceptions, and "no gradients or shadows unless listed". Only the effects listed in DESIGN.md are allowed (the list grew as screens were approved; DESIGN.md is the one place that counts them).
 - The accent is the only user-changeable colour (six presets in Settings). Presets were checked for contrast.
 - **No red or other status colours.** Overdue is shown with a dark ink-filled chip and the word "Scaduta". Destructive actions use ink text with a trash icon and a confirmation.
-- **Icons:** the Garage tab uses a **front-view car** icon copied from OdoKeep (Lucide `car-front`, shipped as a vector asset). The user's own **solid scooter silhouette** (traced from an icon they supplied) appears only on vehicle cards and the first-launch card. *Rejected:* outline and simplified scooter versions in the tab bar ("looks bad"), the SF Symbol `scooter`. The add button is a **+** (it was a pencil; the user changed it).
+- **Icons:** the four tabs use SF Symbols (`house`, `chart.bar`, `fuelpump`, `person`). Until build 31 there was a Garage tab with a custom front-view car. The user's own **solid scooter silhouette** (traced from an icon they supplied) appears only on vehicle cards, the first-launch card and the recaps. *Rejected:* outline and simplified scooter versions in the tab bar ("looks bad"), the SF Symbol `scooter`. The add button is a **+** (it was a pencil; the user changed it).
 - **Chart colours** are tints of the accent only (100%, 55%, 28%).
-- **Routine items (build 29):** the user's only frequent maintenance is inflating the tyres and topping up the oil, done on weekends. They are catalogue jobs ("Gonfiaggio pneumatici", "Rabbocco olio") with their own rules in `Services/Routine.swift`: due one month after the last time, moved to the first Saturday on or after it; shown in Garage "In arrivo" only from the due day; logged by holding the row (Cycle's hold-to-confirm feel, which the user asked for: "fun to check off"); they keep **no odometer reading, only date and time** (build 30); oil also has "Va bene" (checked, level fine) which logs nothing. He does not want oil *checks* logged, only top-ups. Quick hold buttons sit under the four tiles of the + sheet; he wants the tiles to stay four. Holding + opens a new fill-up (he logs fill-ups far more than anything else).
+- **Routine items (build 29):** the user's only frequent maintenance is inflating the tyres and topping up the oil, done on weekends. They are catalogue jobs ("Gonfiaggio pneumatici", "Rabbocco olio") with their own rules in `Services/Routine.swift`: due one month after the last time, moved to the first Saturday on or after it; shown in "In arrivo" (on the vehicle page since build 32) and named on Home's status line only from the due day; logged by holding the row (Cycle's hold-to-confirm feel, which the user asked for: "fun to check off"); they keep **no odometer reading, only date and time** (build 30); oil also has "Va bene" (checked, level fine) which logs nothing. He does not want oil *checks* logged, only top-ups. Quick hold buttons sit under the four tiles of the + sheet; he wants the tiles to stay four. Holding + opens a new fill-up (he logs fill-ups far more than anything else).
 - **Text keeps fixed sizes; it does not follow the iPhone's Text Size setting** (Dynamic Type). Offered on 16 Dec 2026 (all, or reading text only with a cap) and turned down: the user does not use larger text, and the layouts are drawn around fixed sizes. Do not convert to text styles or `@ScaledMetric` unless he asks.
+
+### Tabs and year recap (build 32, 21-22 Dec 2026)
+- **No Garage tab.** The user has one vehicle and never opened it. Its place went to Statistiche, which he found hard to reach and confusingly named ("Riepilogo" now only means the recaps). Several vehicles still work: they live in Profile, and each vehicle page has its own "In arrivo".
+- **Home stays as it is:** he likes it and does not want more on it. That is why "In arrivo" went to the vehicle page and Home only got a tappable status line. Do not move lists onto Home.
+- **The year recap should be "something I look forward to all year"**: the show (ride, count-up, confetti) plays only in the pop-up, never on the page in Statistiche. December's recap comes before it, and the two never show in the same opening (his choice). The shared image is for himself, so it includes the amounts.
 
 ### Product and statistics
 - **Fill-up form has no full/partial switch.** The user never fills to the brim (the tank does not read full consistently). One entry per stop, with the total litres. An optional "Spia della riserva accesa" switch was first turned down (2 Nov), then added at the user's request in build 5; since build 26 consumption depends on it entirely (see the next point).
@@ -89,20 +94,20 @@ ScooterLog/
                   Upcoming.swift       upcoming deadlines and service items
                   Notifier.swift       local notification scheduling
                   Backup.swift         JSON/CSV export, import, ShareSheet
-  Views/          RootView, HomeView, GarageView, VehicleDetailView, VehicleFormView,
+  Views/          RootView, HomeView, VehicleDetailView, UpcomingSection, VehicleFormView,
                   EntryForms (fuel, expense, odometer), MaintenanceViews, FuelView,
                   StatsView, Charts, Shared, and more added since (the repo is the full list)
-  Resources/      Assets.xcassets (AppIcon, AccentColor, Scooter, CarFront)
+  Resources/      Assets.xcassets (AppIcon, AccentColor, Scooter)
 ```
 
 ### How the pieces connect
 - **Data:** models are `Vehicle` (owns everything), `FuelEntry`, `MaintenanceEntry` with `MaintenanceJob`, `ExpenseEntry` (also used for paid RCA/bollo/revisione costs), `OdometerReading`, `Deadline`. Next-service countdowns are **derived** from the latest job per job key; there is no separate rule model.
-- **Navigation:** `RootView` switches four tabs (Home, Garage, Fuel, Profile) and shows the floating bar. The **+** button opens `NewEntrySheet`, whose tiles push the entry forms.
+- **Navigation:** `RootView` switches four tabs (Home, Stats, Fuel, Profile) and shows the floating bar. The **+** button opens `NewEntrySheet`, whose tiles push the entry forms.
 - **Refresh signal:** after any save or delete, code calls `DataSignal.fire()`. `RootView` listens and reschedules notifications.
 - **Accent:** read from `@AppStorage("accent")` in the app entry, injected as the environment value `appAccent`. Views never hard-code the accent.
 - **Language:** `@AppStorage("language")` ("it" or "en") sets the environment `locale`. **Italian text is the localisation key**: views write `Text("Attività recente")`, and the string catalogue (`Localizable.xcstrings`) holds the **English** translations. `Loc.tr(key, lang)` does lookups outside `Text`.
 - **AppStorage keys in use:** `language`, `accent`, `userName`, `selectedVehicle`, `hideChecklist`, `statRange`, `statVehicle`, `spreadAnnual`, `tankMargin`, `alerts`, `animations`, `haptics`, `lastBackup`, `faceID`.
-- **Assets:** `Scooter` and `CarFront` are PDF vector template images. Source vectors are in `design-assets/`.
+- **Assets:** `Scooter` is a PDF vector template image. Source vectors are in `design-assets/`.
 
 ---
 
@@ -120,10 +125,11 @@ It covers: direction (Warm Paper, light only), fonts (New York + SF Pro, allowed
 
 ## 5. Status
 
-- **Version 1.4, build 31** (17 Dec 2026), compiled on GitHub and installed through Signulous. Every file referenced by the code exists; the string catalogue has English for every key.
+- **Version 1.4, build 32** (22 Dec 2026): new tabs and the year recap. Compiles or not is shown by its GitHub run; not yet tried on the phone. Build 31 is the last one confirmed by the user. Every file referenced by the code exists; the string catalogue has English for every key.
 - Every round listed below, up to build 31, was built and installed. CHANGELOG.md has what each build changed. Labels such as "not yet tested" or "not compiled" in those notes are history, not current status.
 - Not built: a unit-test target, a learned tank margin, Home Screen widgets, the fuel-price map, photos on fill-ups.
 - Claude still cannot compile Swift in its sandbox: only the GitHub build proves a change compiles.
+- Known limit (build 32): the city distances in the year recap are straight lines from Rome (the user asked not to say so on screen), fixed in `YearDistance`.
 - Known limit (build 28): grabbing a swipe row while it is still settling may make it jump once. A proper fix needs the row rewritten; left as is unless the user notices it.
 
 ### To do (agreed with the user, not started)
@@ -244,7 +250,7 @@ The GitHub repo `roberto-64/scoot` holds the whole project. There is no separate
 ## Monthly recap (builds 14-15, version 1.4 (15), 2026-11-09, not yet tested on the phone)
 - Files: `Services/Recap.swift` (`MonthRecap`: km per day via `KmStats.perDay`, split into Monday-to-Sunday weeks cut to the month; everyday spending only, so insurance/road tax/inspection are left out; fuel via `FuelStats.summary(range: .month)`; previous month for the "Rispetto a" pills), `Views/RecapView.swift` (`RecapSheet`, `RecapShareCard`, `RecapListView`, `RecapWeekBars`, `RecapPills`, `RecapWatermark`).
 - `StatRange` has a new case `.month(Date)`.
-- First-open trigger: `RootView.checkRecap()`. `@AppStorage("recapSeen")` holds "2026-10" for the month already shown. It runs on appear, when the app becomes active and when the lock is released; it is skipped while locked (`EnvironmentValues.appLocked`, set in `ScooterLogApp`), while the new-entry sheet is open, and when the previous month has no data. The recap sheet has its own host view (`Color.clear.sheet`) in `RootView`'s background.
+- First-open trigger: `RootView.checkRecap()`. `@AppStorage("recapSeen")` holds "2026-10" for the month already shown. It runs on appear, when the app becomes active and when the lock is released; it is skipped while locked (`EnvironmentValues.appLocked`, set in `ScooterLogApp`), while the new-entry sheet is open, and when the previous month has no data. The recap sheet has its own host view (`Color.clear.sheet`) in `RootView`'s background. **Build 32:** `recapSeen` (and `yearSeen` for the year) is written only when the sheet is closed by hand; both recaps are decided after the 0.7 s wait and only if nothing else is open (`RootView.nothingOpen`), otherwise they wait for the next open. At most one recap per opening (`recapThisOpen`), the monthly one first.
 - Share: `ImageRenderer` on `RecapShareCard` (scale 3) -> PNG in the temp folder -> `ShareSheet`.
 - Settings: new section "Riepiloghi" under the tank margin, opens `RecapListView` (months newest first, grouped by year, each opens `RecapSheet`).
 - Build 15: `RecapStart.date` (1 Nov 2026) is the first day that counts; everything earlier was testing. `KmStats.perDay(_, since:)` ignores readings before it, so the km of November are not polluted by the long gap from the April reading. The first pop-up is 1 Dec. The list also shows the running month ("in corso") for previews. The wide watermark must always be in an overlay/background: inside a ZStack it widened the layout (build 14 bug).
@@ -268,7 +274,7 @@ Everything below was approved in mockups and written in one go. **None of it has
 
 - **Sliding card (Home):** the Filippo card sits directly under the month bars. Holding a month slides it down with `Motion.spring` to uncover the legend; slide depth follows the legend rows (1 row about 34 pt, 2 rows about 56 pt) and changes while dragging between months (`MonthLegend.height(rows:)`, `legendMonth`, `barsWidth` in `HomeView.spendSection`). **Build 9 fix:** in build 8 the card jumped without animation (it was moved by a height change). Now the legend takes no room; the card and "Attività recente" are moved with `.offset(y: slideAmount)` (set inside `withAnimation` in the `ColumnScrub` callbacks, plus `.animation(Motion.spring, value:)`).
 - **Km percorsi (Stats):** `KmStats` in Services/Stats.swift (km between consecutive odometer readings spread evenly over the days; weeks Monday to Sunday) and `Views/KmBars.swift` (Mese / Settimana switch, hold and drag readout, average and best of finished periods). Inserted before "Spesa mensile" in `StatsView`.
-- **Il tuo anno con Filippo:** `Views/YearView.swift` (`YearSummary`, `YearCard`, `YearView`), card at the bottom of Stats under "Stima annua". Current year only. Subtitle "2026 · dal 2 novembre" is the only partial-year text. "Mese più caro" ignores insurance, bollo and revisione.
+- **Il tuo anno con Filippo:** `Views/YearView.swift` (`YearSummary`, `YearCard`, `YearView`), card at the bottom of Stats under "Stima annua". Current year only until build 31; any year since build 32. Subtitle "2026 · dal 2 novembre" is the only partial-year text. "Mese più caro" ignores insurance, bollo and revisione.
 - **Shortcuts and icon menu:** `App/QuickRoute.swift`: `NewFuelIntent` (App Intent, `openAppWhenRun`), `ScootShortcuts` (AppShortcutsProvider), `QuickRoute.shared.pending`, `AppDelegate`/`SceneDelegate` for the long-press icon menu (`UIApplicationShortcutItems` in project.yml). `RootView` takes the pending route and opens the new-entry sheet with `NewEntrySheet(initialRoute:)`. Unverified: App Intents under Signulous signing and iOS 27; the custom scene delegate with SwiftUI's `App` lifecycle (cold launch from the icon menu is read in `configurationForConnecting`, warm launch in `SceneDelegate.windowScene(_:performActionFor:)`). A Control Center widget extension is NOT planned.
 - **Storico per la vendita (PDF):** Settings row (`salesSection`) opens `Views/SalesHistoryView.swift`: `SalesReport` (data), `SalesPDF` (UIGraphicsPDFRenderer, A4, page breaks), PDFKit preview, "Condividi PDF" through `ShareSheet`. Make and model only (never "Filippo"), no photos, the owner's language. Vehicle menu appears when there is more than one vehicle.
 - **Photos:** new `@Model EntryPhoto` (Views/Photos.swift; `@Attribute(.externalStorage) data`, relationships `MaintenanceEntry.photos` and `ExpenseEntry.photos`, cascade delete, added to the schema in `ScooterLogApp`). `PhotoSection` in `MaintenanceEntryView` and `ExpenseFormView` (thumbnails, "Aggiungi" tile, choice dialog, camera via `UIImagePickerController`, library via `.photosPicker`, max 8). Photos are held in the form until saved; save deletes and re-creates them. Shrunk to 1600 px, JPEG 0.7. `PhotoViewer`: full-screen cover, UIScrollView pinch zoom (double tap too), "N di M", "Elimina foto". Backup JSON carries `photos: [Data]?` (base64) on `MaintDTO` and `ExpDTO` (optional, older backups still load); restore re-creates them. Not in CSV, not in the PDF. `NSCameraUsageDescription` added. Unverified: SwiftData adding a new entity to an existing store, camera permission under Signulous, backup file size.

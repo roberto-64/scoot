@@ -24,7 +24,7 @@ struct FuelView: View {
                 }
                 .cascadeIn(0)
                 if vehicles.isEmpty {
-                    Text("Aggiungi un veicolo dal garage per iniziare.")
+                    Text("Aggiungi un veicolo dal profilo per iniziare.")
                         .font(AppFont.sans(15)).foregroundStyle(Theme.muted).padding(.top, Space.s3)
                         .cascadeIn(1)
                 } else {

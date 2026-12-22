@@ -10,10 +10,16 @@ struct HomeView: View {
     @AppStorage("hideChecklist") private var hideChecklist = false
     @Query(sort: \Vehicle.createdAt) private var vehicles: [Vehicle]
     var onAdd: () -> Void
+    /// "Statistiche ›" next to the month's spending: switches to that tab.
+    var onStats: () -> Void
 
     @State private var showVehicleForm = false
     @State private var showImport = false
     @State private var deadlineSheet: DeadlineRoute? = nil
+    /// Vehicle page opened from the status line.
+    @State private var statusRoute: StatusRoute? = nil
+    /// Bumped on every data change: "Va bene" (oil) is kept in UserDefaults, which SwiftUI does not watch.
+    @State private var refresh = 0
     /// Month bar being held (index into the six bars); nil means the current month.
     @State private var heldMonth: Int? = nil
     /// Month picked with a tap (build 31): the total, the breakdown and the list below show it. nil = current month.
@@ -89,6 +95,10 @@ struct HomeView: View {
                     .presentationBackground(Theme.bg)
             }
             .backupImporter(isPresented: $showImport)
+            .navigationDestination(item: $statusRoute) { r in
+                VehicleDetailView(vehicle: r.vehicle, revealUpcoming: r.reveal)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .dataChanged)) { _ in refresh += 1 }
         }
     }
 
@@ -126,34 +136,59 @@ struct HomeView: View {
         .padding(.top, Space.s4)
     }
 
-    /// Routine items (tyres, oil top-up) live in Garage only; they never change the status line.
-    private var upcoming: [UpcomingItem] { Upcoming.items(for: vehicles, lang: language).filter { $0.routineKey == nil } }
-
+    /// What the status line talks about: deadlines and services overdue or within 30 days, and the routine items
+    /// (tyres, oil) that are due. Tapping it opens the vehicle page; with something due, at "In arrivo".
     private var statusLine: some View {
-        let late = upcoming.filter { $0.isOverdue }.count
-        let soon = upcoming.filter { $0.isComingUp }.count
-        return HStack(spacing: Space.s1) {
-            Image(systemName: late > 0 ? "exclamationmark.circle.fill" : (soon == 0 ? "checkmark.circle" : "exclamationmark.circle"))
-            statusText(late: late, soon: soon)
+        let _ = refresh
+        let all = Upcoming.items(for: vehicles, lang: language)
+        let late = all.filter { $0.routineKey == nil && $0.isOverdue }
+        let soon = all.filter { $0.routineKey == nil && $0.isComingUp }
+        let routine = Upcoming.dueSoon(all).filter { $0.routineKey != nil }
+        let first = late.first ?? soon.first ?? routine.first
+        return Button {
+            let target = first.flatMap { it in vehicles.first { $0.uid.uuidString == it.vehicleUID } } ?? vehicle
+            if let v = target { statusRoute = StatusRoute(vehicle: v, reveal: first != nil) }
+        } label: {
+            HStack(spacing: Space.s1) {
+                Image(systemName: !late.isEmpty ? "exclamationmark.circle.fill" : (first == nil ? "checkmark.circle" : "exclamationmark.circle"))
+                statusText(late: late.count, soon: soon.count, routine: Set(routine.compactMap { $0.routineKey }))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: Space.s1)
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+            }
+            .font(AppFont.sans(15, .semibold))
+            .foregroundStyle(!late.isEmpty ? Theme.ink : accent)
+            .padding(.vertical, Space.s1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .font(AppFont.sans(15, .semibold))
-        .foregroundStyle(late > 0 ? Theme.ink : accent)
-        .padding(.vertical, Space.s1)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .buttonStyle(RowPressStyle())
         .overlay(alignment: .top) { Hairline() }
         .overlay(alignment: .bottom) { Hairline() }
         .padding(.top, Space.s2)
     }
 
-    /// "In regola", or what is overdue and what is coming up, with the right singular for one.
-    private func statusText(late: Int, soon: Int) -> Text {
-        let comingUp: Text = soon == 1 ? Text("1 scadenza in arrivo") : Text("\(soon) scadenze in arrivo")
-        if late == 0 && soon == 0 { return Text("Il tuo garage è in regola") }
-        let overdue: Text = late == 1 ? Text("1 scaduta") : Text("\(late) scadute")
-        if late > 0 && soon == 0 { return overdue }
-        if late == 0 { return comingUp }
-        let short: Text = soon == 1 ? Text("1 in arrivo") : Text("\(soon) in arrivo")
-        return overdue + Text(verbatim: " · ") + short
+    /// "In regola", or what is overdue and what is coming up (with the right singular for one), then the routine
+    /// items: by full name on their own, by short name after a deadline so everything stays on one line.
+    private func statusText(late: Int, soon: Int, routine: Set<String>) -> Text {
+        let both = routine.count > 1
+        let tyres = routine.contains(Routine.tyres)
+        if late == 0 && soon == 0 {
+            if routine.isEmpty { return Text("Il tuo garage è in regola") }
+            if both { return Text("Pneumatici e olio") }
+            return tyres ? Text("Gonfiaggio pneumatici") : Text("Rabbocco olio")
+        }
+        let dot = Text(verbatim: " · ")
+        var out: Text
+        if late > 0 {
+            out = late == 1 ? Text("1 scaduta") : Text("\(late) scadute")
+            if soon > 0 { out = out + dot + (soon == 1 ? Text("1 in arrivo") : Text("\(soon) in arrivo")) }
+        } else {
+            out = soon == 1 ? Text("1 scadenza in arrivo") : Text("\(soon) scadenze in arrivo")
+        }
+        if routine.isEmpty { return out }
+        return out + dot + (both ? Text("Pneumatici e olio") : (tyres ? Text("Pneumatici") : Text("Olio")))
     }
 
     private var checklist: some View {
@@ -227,10 +262,12 @@ struct HomeView: View {
             HStack {
                 Text("Spesa di \(shownDate.formatted(.dateTime.month(.wide).locale(locale)))").eyebrow()
                 Spacer()
-                NavigationLink { StatsView() } label: {
-                    HStack(spacing: 2) { Text("Riepilogo"); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)) }
+                Button(action: onStats) {
+                    HStack(spacing: 2) { Text("Statistiche"); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)) }
                         .font(AppFont.sans(13, .semibold)).foregroundStyle(accent)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(PressStyle())
             }
             .padding(.top, Space.s3)
             HStack(alignment: .firstTextBaseline, spacing: Space.s1) {
@@ -399,6 +436,14 @@ struct DeadlineRoute: Identifiable {
     let id = UUID()
     let vehicle: Vehicle
     let kind: DeadlineKind
+}
+
+/// Where the status line leads. A new id every time, so the same vehicle can be opened again.
+struct StatusRoute: Identifiable, Hashable {
+    let id = UUID()
+    let vehicle: Vehicle
+    /// Something is due: glide down to "In arrivo".
+    let reveal: Bool
 }
 
 /// Accent square with the custom scooter, used on vehicle cards.

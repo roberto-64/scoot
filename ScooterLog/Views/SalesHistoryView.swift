@@ -286,7 +286,7 @@ struct SalesHistoryView: View {
                     .padding(.horizontal, Space.s2)
                     .padding(.bottom, Space.s2)
             } else {
-                Text("Aggiungi prima un veicolo dal garage.")
+                Text("Aggiungi prima un veicolo dal profilo.")
                     .font(AppFont.serif(22)).foregroundStyle(Theme.ink)
                     .padding(Space.s2)
                 Spacer()

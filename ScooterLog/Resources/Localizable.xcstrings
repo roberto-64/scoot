@@ -361,22 +361,22 @@
         }
       }
     },
-    "Aggiungi prima un veicolo dal garage.": {
+    "Aggiungi prima un veicolo dal profilo.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add a vehicle from the garage first."
+            "value": "Add a vehicle from the profile first."
           }
         }
       }
     },
-    "Aggiungi un veicolo dal garage per iniziare.": {
+    "Aggiungi un veicolo dal profilo per iniziare.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add a vehicle from the garage to get started."
+            "value": "Add a vehicle from the profile to get started."
           }
         }
       }
@@ -611,6 +611,16 @@
         }
       }
     },
+    "Auckland": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auckland"
+          }
+        }
+      }
+    },
     "Auto": {
       "localizations": {
         "en": {
@@ -691,6 +701,26 @@
         }
       }
     },
+    "Benzina più economica": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cheapest petrol"
+          }
+        }
+      }
+    },
+    "Benzina: %@ · In tutto: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Petrol: %@ · Total: %@"
+          }
+        }
+      }
+    },
     "Bloccato. Usa Face ID per entrare.": {
       "localizations": {
         "en": {
@@ -717,6 +747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Forest"
+          }
+        }
+      }
+    },
+    "Buenos Aires": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buenos Aires"
           }
         }
       }
@@ -861,6 +901,16 @@
         }
       }
     },
+    "Città del Capo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cape Town"
+          }
+        }
+      }
+    },
     "Colore principale": {
       "localizations": {
         "en": {
@@ -937,6 +987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Odometer"
+          }
+        }
+      }
+    },
+    "Copenaghen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copenhagen"
           }
         }
       }
@@ -1061,6 +1121,16 @@
         }
       }
     },
+    "Delhi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delhi"
+          }
+        }
+      }
+    },
     "Descrizione": {
       "localizations": {
         "en": {
@@ -1137,6 +1207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Where the money goes"
+          }
+        }
+      }
+    },
+    "Dubai": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dubai"
           }
         }
       }
@@ -1321,6 +1401,16 @@
         }
       }
     },
+    "Firenze": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Florence"
+          }
+        }
+      }
+    },
     "Foto": {
       "localizations": {
         "en": {
@@ -1377,6 +1467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tyres inflated"
+          }
+        }
+      }
+    },
+    "Gonfiaggio pneumatici": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tyre inflation"
           }
         }
       }
@@ -1447,6 +1547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your data stays only on this phone. If the app has to be reinstalled, you lose it without a backup."
+          }
+        }
+      }
+    },
+    "I momenti dell’anno": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moments of the year"
           }
         }
       }
@@ -1551,12 +1661,22 @@
         }
       }
     },
-    "Il mio garage": {
+    "Il mio anno": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "My garage"
+            "value": "My year"
+          }
+        }
+      }
+    },
+    "Il mio anno con %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My year with %@"
           }
         }
       }
@@ -1821,16 +1941,6 @@
         }
       }
     },
-    "La tua attività": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your activity"
-          }
-        }
-      }
-    },
     "Linea tratteggiata: media del mese": {
       "localizations": {
         "en": {
@@ -1861,6 +1971,16 @@
         }
       }
     },
+    "Lisbona": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lisbon"
+          }
+        }
+      }
+    },
     "Litri": {
       "localizations": {
         "en": {
@@ -1881,12 +2001,32 @@
         }
       }
     },
+    "Londra": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "London"
+          }
+        }
+      }
+    },
     "L’ultima volta Scoot aveva %lld registrazioni. Ora è vuoto.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Last time Scoot had %lld entries. Now it’s empty."
+          }
+        }
+      }
+    },
+    "Madrid": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Madrid"
           }
         }
       }
@@ -1981,6 +2121,16 @@
         }
       }
     },
+    "Mese con più km": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month with the most km"
+          }
+        }
+      }
+    },
     "Mese di scadenza": {
       "localizations": {
         "en": {
@@ -2037,6 +2187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Best stretch"
+          }
+        }
+      }
+    },
+    "Milano": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Milan"
           }
         }
       }
@@ -2131,16 +2291,6 @@
         }
       }
     },
-    "Nessun veicolo. Tocca + per aggiungerne uno.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No vehicles. Tap + to add one."
-          }
-        }
-      }
-    },
     "Nessuna manutenzione registrata.": {
       "localizations": {
         "en": {
@@ -2177,6 +2327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No plate number, no chassis number, no account. Your data stays on this phone."
+          }
+        }
+      }
+    },
+    "New York": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New York"
           }
         }
       }
@@ -2321,6 +2481,16 @@
         }
       }
     },
+    "Olio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oil"
+          }
+        }
+      }
+    },
     "Olio a posto: ricontrolla tra un mese": {
       "localizations": {
         "en": {
@@ -2341,12 +2511,52 @@
         }
       }
     },
+    "Oltre alla benzina": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besides petrol"
+          }
+        }
+      }
+    },
+    "Oslo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oslo"
+          }
+        }
+      }
+    },
     "Parcheggio": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Parking"
+          }
+        }
+      }
+    },
+    "Parigi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paris"
+          }
+        }
+      }
+    },
+    "Pechino": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beijing"
           }
         }
       }
@@ -2381,12 +2591,42 @@
         }
       }
     },
+    "Più della distanza tra Roma e %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More than the distance between Rome and %@."
+          }
+        }
+      }
+    },
     "Più litri della capienza del serbatoio: controlla il valore.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "More litres than the tank holds: check the value."
+          }
+        }
+      }
+    },
+    "Pneumatici": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tyres"
+          }
+        }
+      }
+    },
+    "Pneumatici e olio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tyres and oil"
           }
         }
       }
@@ -2611,6 +2851,16 @@
         }
       }
     },
+    "Rabbocco olio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oil top-up"
+          }
+        }
+      }
+    },
     "Rabbocco registrato": {
       "localizations": {
         "en": {
@@ -2651,22 +2901,22 @@
         }
       }
     },
-    "Registrazioni": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entries"
-          }
-        }
-      }
-    },
     "Revisione": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Inspection"
+          }
+        }
+      }
+    },
+    "Reykjavik": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reykjavik"
           }
         }
       }
@@ -2687,16 +2937,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Monthly recaps"
-          }
-        }
-      }
-    },
-    "Riepilogo": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Summary"
           }
         }
       }
@@ -2737,6 +2977,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove"
+          }
+        }
+      }
+    },
+    "Rio de Janeiro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rio de Janeiro"
           }
         }
       }
@@ -3101,6 +3351,16 @@
         }
       }
     },
+    "Settimana record": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record week"
+          }
+        }
+      }
+    },
     "Si paga entro la fine del mese dopo la scadenza. L’importo cambia da regione a regione. Conserva la ricevuta per 5 anni.": {
       "localizations": {
         "en": {
@@ -3211,6 +3471,16 @@
         }
       }
     },
+    "Statistiche": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistics"
+          }
+        }
+      }
+    },
     "Stima annua": {
       "localizations": {
         "en": {
@@ -3247,6 +3517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "On My iPhone › Scoot › Backup automatici"
+          }
+        }
+      }
+    },
+    "Sydney": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sydney"
           }
         }
       }
@@ -3317,6 +3597,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tap a photo to open it."
+          }
+        }
+      }
+    },
+    "Tokyo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tokyo"
           }
         }
       }
@@ -3501,16 +3791,6 @@
         }
       }
     },
-    "Vedi il riepilogo completo": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See the full summary"
-          }
-        }
-      }
-    },
     "Versione": {
       "localizations": {
         "en": {
@@ -3527,6 +3807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Haptics"
+          }
+        }
+      }
+    },
+    "Vienna": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vienna"
           }
         }
       }
@@ -3567,6 +3857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "d"
+          }
+        }
+      }
+    },
+    "il Cairo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cairo"
           }
         }
       }

@@ -22,6 +22,15 @@ enum FilesPicker {
         top.present(picker, animated: true)
     }
 
+    /// A sheet, form, alert or share panel is up anywhere in the app (the recaps wait for it to go).
+    static var somethingPresented: Bool {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.flatMap { $0.windows }.contains { w in
+            guard let p = w.rootViewController?.presentedViewController else { return false }
+            return !p.isBeingDismissed
+        }
+    }
+
     private static func topViewController() -> UIViewController? {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let window = scenes.flatMap { $0.windows }.first { $0.isKeyWindow } ?? scenes.first?.windows.first

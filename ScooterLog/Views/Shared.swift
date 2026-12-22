@@ -449,7 +449,7 @@ struct ChartPlaceholder: View {
     }
 }
 
-// MARK: - Deadline cells (Garage card and vehicle page)
+// MARK: - Deadline cells (vehicle page)
 
 struct DeadlineCells: View {
     let vehicle: Vehicle

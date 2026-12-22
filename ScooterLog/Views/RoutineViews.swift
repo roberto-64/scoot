@@ -149,7 +149,7 @@ extension View {
     }
 }
 
-// MARK: - Garage "In arrivo" row for a routine item
+// MARK: - "In arrivo" row for a routine item
 
 /// Name, due date and days like every "In arrivo" row, plus a ring on the right. Hold the row to log it; once done
 /// the ring becomes a tick (tap it to take the entry back) and the row stays tinted until the screen is left.

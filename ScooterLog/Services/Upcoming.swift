@@ -49,6 +49,8 @@ enum Upcoming {
         items.filter { it in
             // Routine items only show from their due day (they are monthly, so always "within 30 days").
             if it.routineKey != nil { return (it.days ?? 0) <= 0 }
+            // Whatever counts as overdue on Home is always listed, even with its date still far away.
+            if it.isOverdue { return true }
             if let d = it.days { return d <= window }
             if let k = it.kmLeft { return k <= 0 }
             return false

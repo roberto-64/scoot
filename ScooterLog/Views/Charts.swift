@@ -9,6 +9,8 @@ struct StatCellData {
 
 struct StatGrid: View {
     let cells: [StatCellData]
+    /// Year recap only: false keeps the cells hidden, true springs them in one after the other.
+    var shown: Bool = true
 
     var body: some View {
         let cols = [GridItem(.flexible(), spacing: 0), GridItem(.flexible(), spacing: 0)]
@@ -28,6 +30,7 @@ struct StatGrid: View {
                 .overlay(alignment: .leading) {
                     if i % 2 == 1 { Rectangle().fill(Theme.line).frame(width: 1) }
                 }
+                .modifier(RiseIn(shown: shown, delay: 0.19 + Double(i) * 0.07, from: 34, scale: 0.92))
             }
         }
     }
