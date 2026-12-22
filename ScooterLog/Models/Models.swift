@@ -50,6 +50,8 @@ enum ExpenseCategory: String, CaseIterable, Identifiable {
         case .revisione: return "checklist"
         }
     }
+    /// Paid through a deadline sheet, which never asks for the km.
+    var isDeadline: Bool { self == .rca || self == .bollo || self == .revisione }
     /// Categories a person can pick by hand (deadline ones come from the deadline sheets).
     static var manual: [ExpenseCategory] { [.cleaning, .parking, .fine, .other] }
 }
@@ -116,7 +118,9 @@ final class Vehicle {
         var pts: [(date: Date, km: Int)] = [(createdAt, startOdometer)]
         for f in fuelEntries { pts.append((f.date, f.odometer)) }
         for m in maintenance where m.odometer > 0 { pts.append((m.date, m.odometer)) }   // routine entries have no km
-        for e in expenses where e.odometer > 0 { pts.append((e.date, e.odometer)) }
+        // Insurance, bollo and revisione typed in from their deadline sheet were saved with the km of the day they were
+        // typed in, not of the day they were paid (until build 33). That is not a reading.
+        for e in expenses where e.odometer > 0 && !e.category.isDeadline { pts.append((e.date, e.odometer)) }
         for r in readings { pts.append((r.date, r.odometer)) }
         return pts
     }

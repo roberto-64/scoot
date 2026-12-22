@@ -357,7 +357,7 @@ struct DeadlineSheet: View {
     }
 
     private func record(_ amount: Double, _ category: ExpenseCategory, date: Date, cover: Int) {
-        let e = ExpenseEntry(date: date, odometer: vehicle.currentOdometer, category: category,
+        let e = ExpenseEntry(date: date, odometer: 0, category: category,
                              title: "", amount: amount, coverMonths: cover)
         context.insert(e)
         e.vehicle = vehicle

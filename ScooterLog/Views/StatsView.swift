@@ -15,6 +15,10 @@ struct StatsView: View {
         NavigationStack { page }
     }
 
+    private var hasSpread: Bool {
+        StatsEngine.items(scopedVehicles(vehicles, selection: scope)).contains { StatsEngine.spreads($0) }
+    }
+
     @ViewBuilder
     private var page: some View {
         // The tab stays alive for days: read the phase so the periods are worked out again when the app comes back.
@@ -85,6 +89,10 @@ struct StatsView: View {
             .padding(.top, Space.s3)
             if let m = f.margin, f.kmPerL != nil {
                 (Text(verbatim: "± \(Int((m * 100).rounded()))%, ") + Text("stima")).eyebrow().padding(.top, Space.s1)
+            }
+            // The switch is further down the page: say here that Al mese and Al km follow it.
+            if spread && hasSpread {
+                Text("Con assicurazione e bollo ripartiti").eyebrow().padding(.top, Space.s1)
             }
         }
     }

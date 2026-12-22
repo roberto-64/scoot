@@ -941,6 +941,16 @@
         }
       }
     },
+    "Con assicurazione e bollo ripartiti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With insurance and road tax spread out"
+          }
+        }
+      }
+    },
     "Condividi": {
       "localizations": {
         "en": {
@@ -1951,12 +1961,12 @@
         }
       }
     },
-    "Le barre chiare vengono da prima del primo rifornimento e non contano nella media.": {
+    "Le barre chiare vengono da prima del primo mese completo e non contano nella media.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The lighter bars are from before the first fill-up and don't count in the average."
+            "value": "The lighter bars are from before the first full month and don't count in the average."
           }
         }
       }

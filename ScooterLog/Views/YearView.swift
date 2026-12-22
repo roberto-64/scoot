@@ -22,7 +22,7 @@ struct YearSummary {
     var year: Int
     var km: Double = 0
     var spent: Double = 0
-    /// From the first fill-up on, like every average (see `LoggingStart`), so it is not `spent / km`.
+    /// From the first whole month of logging, like every average (see `LoggingStart`), so it is not `spent / km`.
     var perKm: Double? = nil
     var liters: Double = 0
     var fills: Int = 0
@@ -55,11 +55,12 @@ struct YearSummary {
         return Set(StatsEngine.items(vehicles).map { cal.component(.year, from: $0.date) }).sorted(by: >)
     }
 
-    static func make(vehicles: [Vehicle], year: Int, margin: Double, now: Date = Date()) -> YearSummary {
+    /// `spread`: the switch in Statistiche, for the cost per km only.
+    static func make(vehicles: [Vehicle], year: Int, margin: Double, spread: Bool = false, now: Date = Date()) -> YearSummary {
         let cal = Calendar.current
         var y = YearSummary(year: year)
         let range = StatRange.year(year)
-        let s = StatsEngine.summary(vehicles: vehicles, range: range, spread: false, now: now)
+        let s = StatsEngine.summary(vehicles: vehicles, range: range, spread: false, spreadRates: spread, now: now)
         y.spent = s.total
         y.perKm = s.perKm
         y.months = s.months
@@ -119,7 +120,7 @@ struct YearSummary {
               let last = cal.date(from: DateComponents(year: y.year, month: 12, day: 31)) else { return }
         var weeks: [Date: Double] = [:]
         var months: [Date: Double] = [:]
-        guard let startDay = LoggingStart.day(vehicles), let startMonth = LoggingStart.month(vehicles) else { return }
+        guard let startDay = LoggingStart.rates(vehicles), let startMonth = LoggingStart.month(vehicles) else { return }
         for (d, km) in KmStats.perDay(vehicles) where cal.component(.year, from: d) == y.year {
             let week = KmStats.weekStart(d), month = d.startOfMonth
             if week >= startDay { weeks[week, default: 0] += km }
@@ -274,11 +275,12 @@ struct YearTitle: View {
 /// The page opened from the card in Statistiche. Same content as the pop-up, without the entrance.
 struct YearView: View {
     @AppStorage("tankMargin") private var margin = 0.5
+    @AppStorage("spreadAnnual") private var spread = false
     let vehicles: [Vehicle]
     let year: Int
 
     var body: some View {
-        let y = YearSummary.make(vehicles: vehicles, year: year, margin: margin)
+        let y = YearSummary.make(vehicles: vehicles, year: year, margin: margin, spread: spread)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 BackHeader(title: "Il tuo anno")
@@ -569,6 +571,7 @@ struct YearSheet: View {
     @Environment(\.appAccent) private var accent
     @AppStorage("language") private var language = "it"
     @AppStorage("tankMargin") private var margin = 0.5
+    @AppStorage("spreadAnnual") private var spread = false
     let vehicles: [Vehicle]
     let year: Int
 
@@ -592,7 +595,7 @@ struct YearSheet: View {
     }
 
     var body: some View {
-        let y = YearSummary.make(vehicles: vehicles, year: year, margin: margin)
+        let y = YearSummary.make(vehicles: vehicles, year: year, margin: margin, spread: spread)
         ZStack(alignment: .top) {
             Theme.bg
             Color.clear.overlay(alignment: .top) {

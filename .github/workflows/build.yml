@@ -46,17 +46,24 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build 2>&1 | tee build.log
 
+      # The file carries the build number (Scoot-34.ipa), read from the app that was just built, so an
+      # older download can never be mistaken for the new one.
       - name: Package IPA
+        id: package
         run: |
+          set -euo pipefail
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/ScooterLog.app Payload/
-          zip -qr Scoot.ipa Payload
+          BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Payload/ScooterLog.app/Info.plist)"
+          zip -qr "Scoot-${BUILD}.ipa" Payload
+          echo "name=Scoot-${BUILD}" >> "$GITHUB_OUTPUT"
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Scoot-ipa
-          path: Scoot.ipa
+          name: ${{ steps.package.outputs.name }}
+          path: ${{ steps.package.outputs.name }}.ipa
+          if-no-files-found: error
 
       - name: Upload build log
         if: always()

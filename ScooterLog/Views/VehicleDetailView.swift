@@ -10,6 +10,8 @@ struct VehicleDetailView: View {
     @Environment(\.locale) private var locale
     @Environment(\.appAccent) private var accent
     @AppStorage("tankMargin") private var margin = 0.5
+    /// The switch in Statistiche: "Costo / mese" follows it.
+    @AppStorage("spreadAnnual") private var spread = false
     @State private var showEdit = false
     @State private var confirmDelete = false
     @State private var deadlineSheet: DeadlineRoute? = nil
@@ -42,7 +44,7 @@ struct VehicleDetailView: View {
 
     @ViewBuilder
     private var page: some View {
-        let stats = StatsEngine.summary(vehicles: [vehicle], range: .all, spread: false)
+        let stats = StatsEngine.summary(vehicles: [vehicle], range: .all, spread: spread)
         let fuel = FuelStats.summary(vehicles: [vehicle], range: .all, marginLiters: margin)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {

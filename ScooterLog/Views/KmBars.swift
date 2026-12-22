@@ -91,7 +91,7 @@ struct KmBars: View {
                      : LocalizedStringKey("Ultime 12 settimane. Il numero sotto è il lunedì. Tra due letture i km sono divisi sui giorni, quindi è una stima."))
                     .eyebrow().padding(.top, Space.s1)
                 if data.contains(where: { $0.estimated && $0.km > 0 }) {
-                    Text("Le barre chiare vengono da prima del primo rifornimento e non contano nella media.").eyebrow()
+                    Text("Le barre chiare vengono da prima del primo mese completo e non contano nella media.").eyebrow()
                 }
 
                 StatGrid(cells: [

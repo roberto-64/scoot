@@ -2,6 +2,15 @@
 
 Newest first. Dates are 2 and 3 November 2026.
 
+## Build 34
+
+Version 1.5 (34).
+- Fixed: an insurance, bollo or revisione payment typed in from its deadline sheet was saved with the scooter's current km, even when dated months earlier. A payment dated 1 July with October's km made the km chart show 2,189 km in April and June and nothing from August to October. These payments no longer save km (`DeadlineSheet.record`), and the km on the ones already saved are ignored (`Vehicle.odometerPoints`, `ExpenseCategory.isDeadline`), also after restoring an old backup.
+- One start for every average and cost (`LoggingStart.rates`): the first whole month after the first fill-up, November 2026 for the user. In build 33 Al km started the day after the first fill-up (27 October) and the weeks from the week of the first fill-up, so 26 October - 1 November counted as a whole week (346 km, partly estimated) and would have been the year's record week. Now it is drawn lighter and left out.
+- The switch "Ripartisci assicurazione e bollo sui mesi coperti" now also drives Al mese and Al km in Statistiche, Costo / mese on the vehicle page and Al km in the year recap, not only the bars. On: each payment counts by the months (per month) or days (per km) it covers, including payments made before the period. Off: whole, on the day it was paid. A line under the figures says when it is on. Totals, history and Stima annua are unchanged.
+- Not tested on the phone: everything above. To check: turn the switch on and off and look at Al mese and Al km; the first week of the km chart (26 October) is lighter.
+- Build setup: the GitHub download carries the build number, "Scoot-34" with "Scoot-34.ipa" inside.
+
 ## Build 33
 
 Version 1.5 (33): the user's choice, because builds 32 and 33 together are a major change. Approved in the next-build preview, 22 Dec 2026.

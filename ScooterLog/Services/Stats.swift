@@ -134,7 +134,8 @@ struct FuelSummary {
 
 /// Where averages begin (build 33). A reading or a repair typed in from years ago is real, and stays in totals and
 /// history, but nothing else is known about the months after it: no fill-ups, and km that can only be spread evenly.
-/// So every average and every cost per km or per month starts from the first fill-up.
+/// So every average and every cost per km or per month starts from the first whole month after the first fill-up
+/// (build 34: one start for all of them; for the user that is November 2026).
 enum LoggingStart {
     /// Day of the vehicle's first fill-up. Without fill-ups: its first cost. Nil when there is neither.
     static func day(_ v: Vehicle) -> Date? {
@@ -152,6 +153,13 @@ enum LoggingStart {
         if d == start { return start }
         let next = start.addingMonths(1)
         return next <= now ? next : start
+    }
+
+    /// First day whose km and costs count, and the earliest a counted week can begin. The day of the first fill-up
+    /// itself never does: its km are still an estimate from the reading before it.
+    static func rates(_ vs: [Vehicle], now: Date = Date()) -> Date? {
+        guard let d = day(vs), let m = month(vs, now: now) else { return nil }
+        return max(m, d.addingDays(1))
     }
 }
 
@@ -184,7 +192,33 @@ enum StatsEngine {
         return max(1, y * 12 + m + 1)
     }
 
-    static func summary(vehicles: [Vehicle], range: StatRange, spread: Bool, now: Date = Date()) -> StatsSummary {
+    /// True when a payment can be spread: yearly, and valid for more than a month (insurance, bollo).
+    static func spreads(_ it: CostItem) -> Bool { it.cat.isAnnual && it.cover > 1 }
+
+    /// Share of a yearly payment that belongs to the `count` calendar months ending with the month of `last`, counted
+    /// from the month it was paid in (the same split as the spending bars).
+    private static func share(_ it: CostItem, months count: Int, endingWith last: Date) -> Double {
+        let first = it.date.startOfMonth
+        let paid = Calendar.current.dateComponents([.month], from: first, to: last.startOfMonth).month ?? 0
+        // Months since the payment, 0 = the month it was paid in: those in the window are paid-count+1 ... paid.
+        let from = max(paid - count + 1, 0), to = min(paid, it.cover - 1)
+        return to >= from ? it.amount / Double(it.cover) * Double(to - from + 1) : 0
+    }
+
+    /// Share of a yearly payment that belongs to the days from `start` to `end`, both included.
+    private static func share(_ it: CostItem, from start: Date, through end: Date) -> Double {
+        let begins = Calendar.current.startOfDay(for: it.date)
+        let ends = begins.addingMonths(it.cover)   // first day no longer covered
+        let days = daysBetween(max(begins, start), min(ends, end.addingDays(1)))
+        return days > 0 ? it.amount * Double(days) / Double(max(daysBetween(begins, ends), 1)) : 0
+    }
+
+    /// `spread` (the switch in Statistiche) spreads insurance and bollo over the months they cover, in the month bars
+    /// and, since build 34, in the cost per month and per km. `spreadRates` sets the last two on their own (the year
+    /// recap, whose bars are never spread). Totals always count a payment whole, on its day.
+    static func summary(vehicles: [Vehicle], range: StatRange, spread: Bool, spreadRates: Bool? = nil,
+                        now: Date = Date()) -> StatsSummary {
+        let spreadRates = spreadRates ?? spread
         let all = items(vehicles)
         let inRange = all.filter { range.contains($0.date, now: now) }
         var s = StatsSummary()
@@ -198,20 +232,33 @@ enum StatsEngine {
             var months = monthsSpan(from: from, to: to)
             // A period that starts mid-month ("6M" from 22 June) touches seven calendar months but lasts six.
             if months > 1, Calendar.current.component(.day, from: from) > 1 { months -= 1 }
-            s.perMonth = inRange.filter { $0.date >= from }.reduce(0) { $0 + $1.amount } / Double(months)
+            var cost = inRange.filter { $0.date >= from && !(spreadRates && spreads($0)) }.reduce(0) { $0 + $1.amount }
+            if spreadRates {
+                for it in all where spreads(it) { cost += share(it, months: months, endingWith: to) }
+            }
+            s.perMonth = cost / Double(months)
         }
 
         // Km of the period: the day-by-day estimate, so a reading from long before the period adds nothing to it.
-        // Per km: km and costs after the day of the first fill-up (that petrol replaced what had been burnt before it).
+        // Per km: km and costs from the same day on (see `LoggingStart.rates`).
         var dist = 0.0, ratedKm = 0.0, ratedCost = 0.0
         for v in vehicles {
-            let start = LoggingStart.day(v) ?? .distantFuture
+            let start = LoggingStart.rates([v], now: now) ?? .distantFuture
+            var firstDay: Date? = nil, lastDay: Date? = nil   // days with counted km
             for (d, km) in KmStats.perDay([v]) where range.contains(d, now: now) {
                 dist += km
-                if d > start { ratedKm += km }
+                guard d >= start else { continue }
+                ratedKm += km
+                firstDay = min(firstDay ?? d, d)
+                lastDay = max(lastDay ?? d, d)
             }
-            for it in items([v]) where range.contains(it.date, now: now) && Calendar.current.startOfDay(for: it.date) > start {
-                ratedCost += it.amount
+            for it in items([v]) {
+                if spreadRates && spreads(it) {
+                    // Only up to the last reading: the km after it are not known yet.
+                    if let a = firstDay, let b = lastDay { ratedCost += share(it, from: a, through: b) }
+                } else if range.contains(it.date, now: now) && it.date >= start {
+                    ratedCost += it.amount
+                }
             }
         }
         if dist >= 1 { s.distance = Int(dist.rounded()) }
@@ -499,7 +546,7 @@ enum KmStats {
         var sums: [Date: Double] = [:]
         for (d, km) in days { sums[weekStart(d), default: 0] += km }
         let thisWeek = weekStart(now)
-        let firstDay = LoggingStart.day(vehicles) ?? .distantPast
+        let firstDay = LoggingStart.rates(vehicles, now: now) ?? .distantPast
         var out: [KmBucket] = []
         var k = count - 1
         while k >= 0 {
