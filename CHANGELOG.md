@@ -2,6 +2,22 @@
 
 Newest first. Dates are 2 and 3 November 2026.
 
+## Build 33
+
+Version 1.5 (33): the user's choice, because builds 32 and 33 together are a major change. Approved in the next-build preview, 22 Dec 2026.
+- **Averages start from the first fill-up** (`LoggingStart` in `Services/Stats.swift`). One real but old entry (27,000 km at the workshop on 31 March) was pulling everything down: its km were spread over months with no fill-ups, and costs were divided by those months.
+  - Al mese, Costo / mese and Stima annua count from the first whole month (November 2026 for the user), with only the costs from then on. Stima annua still needs three months: until then its card says "Arriva dopo tre mesi di registrazioni."
+  - Al km (Statistiche and year recap): km and costs after the day of the first fill-up.
+  - Distanza: the km of the chosen period only. Before, a reading from long before the period added all its km.
+  - "6M" and "1A" divide by six and twelve months; from the middle of a month they used to count one too many.
+  - Km chart: average and best leave out months and weeks before the first whole one, which are drawn lighter, with a line saying so and "(stima)" in the reading.
+  - Year recap: record week and month from the first whole week and month (was a fixed 1 Nov 2026). The big km number still counts every reading.
+  - "In arrivo": the days left for a job due by km use the pace since the first fill-up.
+  - Totals, history and countdowns are unchanged.
+- **Km per month scrolls back** to the first odometer reading (`KmBars`): swipe to scroll, rest the finger 0.22 s to read (`ColumnScrub.hold`), then slide as before. The year is written under each January. Weeks stay the last 12, read at once.
+- The year chip lists only years with a fill-up, a job or an expense, not with an odometer reading alone.
+- Not tested on the phone: everything above. To check: swipe and hold on the month chart, and that the page still scrolls when the swipe goes up; 6M, 1A and Tutto; the numbers after adding the 24,000 km reading of 19 Nov 2025.
+
 ## Build 32
 
 Version 1.4 (32). Approved in the next-build preview, 21-22 Dec 2026.

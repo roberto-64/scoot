@@ -118,7 +118,7 @@ struct UpcomingSection: View {
     private func undo(_ id: String) {
         guard let i = justDone.firstIndex(where: { $0.item.id == id }) else { return }
         let d = justDone[i]
-        withAnimation(Motion.spring) { justDone.remove(at: i) }
+        withAnimation(Motion.spring) { _ = justDone.remove(at: i) }
         if !gone(d.entry) { Routine.undo(d.entry, context: context) }
         Haptics.tick()
     }

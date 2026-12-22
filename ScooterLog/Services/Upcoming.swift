@@ -35,7 +35,12 @@ struct UpcomingItem: Identifiable {
 
 enum Upcoming {
     static func kmPerDay(_ v: Vehicle) -> Double? {
-        let pts = v.odometerPoints.sorted { $0.date < $1.date }
+        let all = v.odometerPoints.sorted { $0.date < $1.date }
+        // The pace since the first fill-up, once there are two weeks of it; an old reading would only blur it.
+        let start = LoggingStart.day(v) ?? .distantPast
+        let recent = all.filter { $0.date >= start }
+        let enough = recent.last.map { daysBetween(recent[0].date, $0.date) >= 14 && $0.km > recent[0].km } ?? false
+        let pts = enough ? recent : all
         guard let first = pts.first, let last = pts.last else { return nil }
         let days = daysBetween(first.date, last.date)
         let km = last.km - first.km

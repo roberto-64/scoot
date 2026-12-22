@@ -22,6 +22,8 @@ struct YearSummary {
     var year: Int
     var km: Double = 0
     var spent: Double = 0
+    /// From the first fill-up on, like every average (see `LoggingStart`), so it is not `spent / km`.
+    var perKm: Double? = nil
     var liters: Double = 0
     var fills: Int = 0
     var kmPerL: Double? = nil
@@ -33,14 +35,12 @@ struct YearSummary {
     var others: [YearCost] = []
     var fuelCost: Double = 0
     var cheapest: YearPrice? = nil
-    /// Week (Monday to Sunday, cut at the edges of the year) and month with the most km. Like the monthly recaps
-    /// they count from `RecapStart`, so a long gap between two old readings is never spread over weeks.
+    /// Week (Monday to Sunday, cut at the edges of the year) and month with the most km, from the first whole week
+    /// and month of logging, so a long gap between two old readings never makes a record.
     var recordWeek: RecapWeek? = nil
     var recordMonth: KmBucket? = nil
 
     var othersTotal: Double { others.reduce(0) { $0 + $1.amount } }
-
-    var perKm: Double? { km > 0 && spent > 0 ? spent / km : nil }
 
     /// Month with the highest everyday spending. Insurance, road tax and inspection do not count:
     /// they are paid in the same month every year and would always win.
@@ -49,12 +49,10 @@ struct YearSummary {
         return months.firstIndex(where: { $0.variable == top })
     }
 
-    /// Years with something logged, newest first.
+    /// Years with a fill-up, a job or an expense, newest first. An odometer reading alone does not make a year.
     static func years(_ vehicles: [Vehicle]) -> [Int] {
         let cal = Calendar.current
-        var found = Set(StatsEngine.items(vehicles).map { cal.component(.year, from: $0.date) })
-        for v in vehicles { found.formUnion(v.readings.map { cal.component(.year, from: $0.date) }) }
-        return found.sorted(by: >)
+        return Set(StatsEngine.items(vehicles).map { cal.component(.year, from: $0.date) }).sorted(by: >)
     }
 
     static func make(vehicles: [Vehicle], year: Int, margin: Double, now: Date = Date()) -> YearSummary {
@@ -63,6 +61,7 @@ struct YearSummary {
         let range = StatRange.year(year)
         let s = StatsEngine.summary(vehicles: vehicles, range: range, spread: false, now: now)
         y.spent = s.total
+        y.perKm = s.perKm
         y.months = s.months
         y.km = KmStats.year(vehicles: vehicles, year: year).km
         let f = FuelStats.summary(vehicles: vehicles, range: range, marginLiters: margin, now: now)
@@ -120,9 +119,11 @@ struct YearSummary {
               let last = cal.date(from: DateComponents(year: y.year, month: 12, day: 31)) else { return }
         var weeks: [Date: Double] = [:]
         var months: [Date: Double] = [:]
-        for (d, km) in KmStats.perDay(vehicles, since: RecapStart.date) where cal.component(.year, from: d) == y.year {
-            weeks[KmStats.weekStart(d), default: 0] += km
-            months[d.startOfMonth, default: 0] += km
+        guard let startDay = LoggingStart.day(vehicles), let startMonth = LoggingStart.month(vehicles) else { return }
+        for (d, km) in KmStats.perDay(vehicles) where cal.component(.year, from: d) == y.year {
+            let week = KmStats.weekStart(d), month = d.startOfMonth
+            if week >= startDay { weeks[week, default: 0] += km }
+            if month >= startMonth { months[month, default: 0] += km }
         }
         // On a tie the earlier one wins, so the answer never changes from one opening to the next.
         if let w = weeks.min(by: { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }), w.value >= 1 {

@@ -1,7 +1,7 @@
 # HANDOFF.md — Scoot
 
 Read this file first, then read `DESIGN.md` in full before touching any UI.
-**Status, 22 Dec 2026:** version 1.4, build 32 (build 31 is in daily use on the owner's iPhone). All files exist. Section 5 has the current status; the round notes further down are history.
+**Status, 22 Dec 2026:** version 1.5, build 33 (build 32 is in daily use on the owner's iPhone). All files exist. Section 5 has the current status; the round notes further down are history.
 
 ---
 
@@ -57,9 +57,9 @@ The user took design inspiration from the app **OdoKeep** (layout, record types,
 - **Fill-up form has no full/partial switch.** The user never fills to the brim (the tank does not read full consistently). One entry per stop, with the total litres. An optional "Spia della riserva accesa" switch was first turned down (2 Nov), then added at the user's request in build 5; since build 26 consumption depends on it entirely (see the next point).
 - **Consumption is measured light to light only (build 26, agreed with the user on 19 Nov 2026).** The user fills up at varying levels (two bars, one bar or reserve light, depending on weather and commute), so no single fill-up is a reliable start or end; only the reserve light is a level he recognises every time, and he toggles it reliably and logs every fill-up. THE RULE: anything that compares km with litres uses stretches (from one light-on fill-up to the next; litres = the opening fill-up plus any in between, not the closing one): average consumption, chart points, best/worst stretch, the last-two-stretches pop-up, monthly consumption, fuel cost per km. Anything that only adds up or counts uses every fill-up: spending, litres bought, price per litre, number of fill-ups, litres per stop, km between fill-ups. The old 400 km rolling window is gone; never reintroduce a second method or switching. A stretch across a range edge (e.g. 28 Nov to 2 Dec) has its km split by date between its consecutive fill-ups and burns fuel at the stretch's rate, so each month counts only its own km. Margin = tank-level setting (user has 0.5 L) / litres; never show per-fill km/L.
 - **Build 27 safety notes:** the database never crashes the app at launch: an unreadable `Scoot.store` is moved aside and the app starts empty so the wipe alarm can restore (ScooterLogApp.swift). Automatic backup rewrites today's file after any change (`AutoBackup.dirtyKey`, set by `ModelContext.didSave` and `.dataChanged`, written on `.background` and on open). File names use `Date.fileDay` (local time zone), never `.iso8601` (UTC). A stretch counts toward a range's stretch count only when at least half its km are inside the range.
-- **Cost per month** counts calendar months from the first entry, both ends included (March to October = 8), like OdoKeep.
+- **Averages start from the first fill-up (build 33, 22 Dec 2026).** Cost per month counts calendar months from the first whole month of logging, the current one included (it used to be from the first entry, like OdoKeep). Reason: the user typed in a real workshop reading from March (27,000 km) and plans to add one from a photo (24,000 km, 19 Nov 2025), but logged nothing else before 26 October. Rule: `LoggingStart`. Totals and the year's km count everything. Never go back to dividing by the first entry's date.
 - **Spending split is by cost, not by number of records.** A toggle can spread yearly costs (insurance, bollo) across the months they cover; it is off by default.
-- **Annual estimate** = latest yearly costs + average monthly variable spending × 12; shown only after 3 months of data.
+- **Annual estimate** = latest yearly costs + average monthly variable spending × 12; shown only after 3 months of data (from the first whole month of logging).
 - **Maintenance:** a catalogue of about 75 jobs in 16 categories, adapted to a scooter (CVT belt, rollers and so on). Car-only jobs and parts that do not apply (coolant on an air-cooled bike, rear shoes versus discs) are hidden unless a switch is on. The picker supports search, recents, multi-select and custom jobs.
 - **Default next-service rules** come from Piaggio's own interval sheets for the Liberty 125–150 iGet. They are shown with a "Piaggio" tag; unverified ones carry "Da verificare" or no tag (see section 7).
 - **Deadlines (Italy):**
@@ -125,10 +125,11 @@ It covers: direction (Warm Paper, light only), fonts (New York + SF Pro, allowed
 
 ## 5. Status
 
-- **Version 1.4, build 32** (22 Dec 2026): new tabs and the year recap. Compiles or not is shown by its GitHub run; not yet tried on the phone. Build 31 is the last one confirmed by the user. Every file referenced by the code exists; the string catalogue has English for every key.
+- **Version 1.5, build 33** (22 Dec 2026): averages from the first fill-up, scrolling month chart. Compiles or not is shown by its GitHub run; not yet tried on the phone. Build 32 (new tabs, year recap) is installed and confirmed; its 31 December pop-up has not been seen yet. Every file referenced by the code exists; the string catalogue has English for every key.
 - Every round listed below, up to build 31, was built and installed. CHANGELOG.md has what each build changed. Labels such as "not yet tested" or "not compiled" in those notes are history, not current status.
 - Not built: a unit-test target, a learned tank margin, Home Screen widgets, the fuel-price map, photos on fill-ups.
 - Claude still cannot compile Swift in its sandbox: only the GitHub build proves a change compiles.
+- **Installing (22 Dec 2026):** build 32 would not replace build 31: Signulous installed nothing new and gave no error, while the same file with another bundle id installed fine, so iOS was refusing the replacement (probably a new signing certificate). What worked, without losing data: export a backup outside Scoot, install a copy with another bundle id and name, import and compare there, only then delete the old app, install the normal .ipa, import, delete the copy. If "Versione" stays on the old number after an install, do this again. Never tell the user to delete the app before the data has been seen in another copy. The backup does not hold the settings.
 - Known limit (build 32): the city distances in the year recap are straight lines from Rome (the user asked not to say so on screen), fixed in `YearDistance`.
 - Known limit (build 28): grabbing a swipe row while it is still settling may make it jump once. A proper fix needs the row rewritten; left as is unless the user notices it.
 

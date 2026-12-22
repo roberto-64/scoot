@@ -83,6 +83,8 @@ Only these seven exist. Everything else is flat.
 
 A glow that is not a gradient: "In arrivo" on the vehicle page gets a flat `accent` 16% background that fades in about a second when the page is opened from Home's status line. See Motion.
 
+The scrolling month chart fades out over its left 24 pt while there are older months (a mask, not a colour).
+
 One more fade, not a gradient fill: a month bar whose yearly part (insurance, road tax, inspection) would pass the chart height is cut at the chart top and the yearly part fades to transparent there. No edge, no caption.
 
 ## Layout rules
@@ -126,7 +128,7 @@ One more fade, not a gradient fill: a month bar whose yearly part (insurance, ro
 ## Home card, km chart, yearly summary (build 8)
 
 - The vehicle card sits 24 pt under the month bars. Holding a month slides it down with `Motion.spring` by the legend's height (one row 34 pt, two rows 56 pt); the legend fades in at the same time. Nothing else on the page moves.
-- Km chart (Stats): same bars as the spending chart (4 pt radius, 96 pt cap), `accent`, readout line above ("5–11 ott · 262 km"), the others dim to 35% while one is held. Average and best use the usual two-column grid. Weekly labels are the Monday's day number only.
+- Km chart (Stats): same bars as the spending chart (4 pt radius, 96 pt cap), `accent`, readout line above ("5–11 ott · 262 km"), the others dim to 35% while one is held. Months and weeks before the first whole one of logging are `accent` at 32%, with one eyebrow line saying they are not in the average. **Months scroll sideways** back to the first reading (build 33): as many bars in view as the chosen period (12 at most), opening on the current month, the year in 11 pt semibold `accent` under each January and the first bar, and the left 24 pt fading out while there is more. A swipe scrolls; resting the finger 0.22 s reads, then sliding moves across the bars. Weeks: the last 12, no scrolling (user's choice), read at once. Average and best use the usual two-column grid. Weekly labels are the Monday's day number only.
 - Yearly summary: big serif km total, the distance line ("Più della distanza tra Roma e Copenaghen.", sans 15), six-cell grid, "Oltre alla benzina" (serif 22 with its total on the right; one row per expense type with its icon, serif 17 name and amount and a 6 pt `accent` bar, biggest first; eyebrow with petrol and overall total), "I momenti dell'anno" (record week, cheapest petrol, month with the most km: serif 17 name, 13 muted detail, serif 22 value), month-by-month bars (yearly part lighter), one-line note. Subtitle "2026 · dal 2 novembre" only.
 - Year card (bottom of Statistiche): title serif 22, under it a 32 high year chip ("2026" with a chevron, menu of the years with entries) and "dal 2 novembre" when the year is partial.
 - **Year recap pop-up (build 32):** the monthly recap's sheet with the yearly content: title serif 40 word by word, km serif 56, and under them Filippo's road, a 44 high strip with a 2 pt `line` road, the 52 wide scooter in `accent` and an `accent` trail behind him. "Condividi" and "Chiudi" pinned as in the monthly recap. The image is the whole recap, 360 pt wide, "Il mio anno con Filippo", with a few still pieces of confetti in the top right corner.

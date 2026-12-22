@@ -5,15 +5,20 @@ import UIKit
 /// across the `count` equal columns. Sideways movement locks the page so it does not scroll; a drag
 /// that goes up or down instead hands the touch back to the page and the selection ends.
 /// Lifting the finger ends the selection. Place it in the `.background` of the bars.
+/// With `hold` (bars that scroll sideways by themselves, build 33) the finger has to rest that long first: a swipe
+/// scrolls the bars, a short hold reads them, and from then on nothing scrolls until the finger lifts.
 struct ColumnScrub: UIViewRepresentable {
     var count: Int
     var onSelect: (Int) -> Void
     var onEnd: () -> Void
     /// A quick touch that did not move (build 31): the column under the finger. Called just before `onEnd`.
     var onTap: ((Int) -> Void)? = nil
+    /// Seconds to rest before reading starts. 0 = at once.
+    var hold: Double = 0
 
     func makeUIView(context: Context) -> ColumnScrubView {
         let v = ColumnScrubView()
+        v.hold = hold
         v.isUserInteractionEnabled = false
         v.backgroundColor = .clear
         return v
@@ -32,11 +37,15 @@ final class ColumnScrubView: UIView, UIGestureRecognizerDelegate {
     var onSelect: (Int) -> Void = { _ in }
     var onEnd: () -> Void = {}
     var onTap: ((Int) -> Void)? = nil
+    var hold = 0.0
 
     private var startTime = Date()
     private weak var scroll: UIScrollView?
     private var press: UILongPressGestureRecognizer?
-    private var lockedScrolling = false
+    /// Every scroll view around the bars: the page, and with `hold` also the bars' own.
+    private var around: [UIScrollView] { sequence(first: self as UIView, next: { $0.superview }).compactMap { $0 as? UIScrollView } }
+    /// The ones switched off while reading.
+    private var locked: [UIScrollView] = []
     private var lastIndex = -1
     private var startPoint = CGPoint.zero
     private var decided = false
@@ -53,7 +62,7 @@ final class ColumnScrubView: UIView, UIGestureRecognizerDelegate {
         guard let sv = v as? UIScrollView else { return }
         scroll = sv
         let g = UILongPressGestureRecognizer(target: self, action: #selector(handle(_:)))
-        g.minimumPressDuration = 0
+        g.minimumPressDuration = hold
         g.cancelsTouchesInView = false
         g.delegate = self
         sv.addGestureRecognizer(g)
@@ -61,14 +70,26 @@ final class ColumnScrubView: UIView, UIGestureRecognizerDelegate {
     }
 
     private func detach() {
-        if lockedScrolling { scroll?.isScrollEnabled = true; lockedScrolling = false }
+        unlock()
         if let g = press { g.view?.removeGestureRecognizer(g) }
         press = nil
         scroll = nil
     }
 
     deinit {
-        if lockedScrolling { scroll?.isScrollEnabled = true }
+        for sv in locked { sv.isScrollEnabled = true }
+    }
+
+    private func lock(_ views: [UIScrollView]) {
+        for sv in views where sv.isScrollEnabled {
+            sv.isScrollEnabled = false
+            locked.append(sv)
+        }
+    }
+
+    private func unlock() {
+        for sv in locked { sv.isScrollEnabled = true }
+        locked = []
     }
 
     // UIView already has a method with this name, so this one must say `override`.
@@ -80,7 +101,7 @@ final class ColumnScrubView: UIView, UIGestureRecognizerDelegate {
     /// The page's own scrolling may run alongside this touch until we know which way the finger goes.
     func gestureRecognizer(_ g: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-        other === scroll?.panGestureRecognizer
+        around.contains { other === $0.panGestureRecognizer }
     }
 
     @objc private func handle(_ g: UILongPressGestureRecognizer) {
@@ -90,6 +111,10 @@ final class ColumnScrubView: UIView, UIGestureRecognizerDelegate {
             decided = false
             startPoint = g.location(in: nil)
             startTime = Date()
+            if hold > 0 {
+                decided = true
+                lock(around)
+            }
             report(g)
         case .changed:
             if !decided {
@@ -104,12 +129,12 @@ final class ColumnScrubView: UIView, UIGestureRecognizerDelegate {
                     return
                 } else if dx > 6 {
                     decided = true
-                    if let sv = scroll, sv.isScrollEnabled { sv.isScrollEnabled = false; lockedScrolling = true }
+                    if let sv = scroll { lock([sv]) }
                 }
             }
             report(g)
         case .ended, .cancelled, .failed:
-            if lockedScrolling { scroll?.isScrollEnabled = true; lockedScrolling = false }
+            unlock()
             // A tap: lifted (not cancelled by a scroll), never moved sideways, short.
             if g.state == .ended, !decided, lastIndex >= 0, Date().timeIntervalSince(startTime) < 0.35 {
                 onTap?(lastIndex)

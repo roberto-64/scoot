@@ -92,7 +92,9 @@ struct StatsView: View {
     private func kmSection(_ s: StatsSummary, _ vs: [Vehicle]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionTitle(title: "Km percorsi").padding(.top, Space.s4)
-            KmBars(months: KmStats.months(vehicles: vs, starts: s.months.map { $0.id }),
+            KmBars(months: KmStats.months(vehicles: vs, minCount: s.months.count),
+                   visibleMonths: s.months.count,
+                   averageMonths: StatRange.from(rangeRaw) == .all ? nil : s.months.count,
                    weeks: KmStats.weeks(vehicles: vs, count: 12))
                 .padding(.top, Space.s2)
         }
@@ -146,6 +148,13 @@ struct StatsView: View {
                     .font(AppFont.serif(32)).foregroundStyle(Theme.ink).monospacedDigit()
                 Text("\(e.recurring.money(locale)) di costi annuali + \(e.variable.money(locale)) di spese variabili (media mensile × 12)")
                     .eyebrow()
+            }
+            .card()
+            .padding(.top, Space.s4)
+        } else {
+            VStack(alignment: .leading, spacing: Space.s1) {
+                Text("Stima annua").eyebrow()
+                Text("Arriva dopo tre mesi di registrazioni.").font(AppFont.sans(15)).foregroundStyle(Theme.ink)
             }
             .card()
             .padding(.top, Space.s4)

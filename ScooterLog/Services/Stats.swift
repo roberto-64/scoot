@@ -132,6 +132,29 @@ struct FuelSummary {
     var fillsInRange: Int = 0
 }
 
+/// Where averages begin (build 33). A reading or a repair typed in from years ago is real, and stays in totals and
+/// history, but nothing else is known about the months after it: no fill-ups, and km that can only be spread evenly.
+/// So every average and every cost per km or per month starts from the first fill-up.
+enum LoggingStart {
+    /// Day of the vehicle's first fill-up. Without fill-ups: its first cost. Nil when there is neither.
+    static func day(_ v: Vehicle) -> Date? {
+        let first = v.fuelEntries.map { $0.date }.min() ?? StatsEngine.items([v]).map { $0.date }.min()
+        return first.map { Calendar.current.startOfDay(for: $0) }
+    }
+
+    /// The earliest of the vehicles in scope.
+    static func day(_ vs: [Vehicle]) -> Date? { vs.compactMap { day($0) }.min() }
+
+    /// First day of the first whole calendar month. While that month is still to come: the month of the first fill-up.
+    static func month(_ vs: [Vehicle], now: Date = Date()) -> Date? {
+        guard let d = day(vs) else { return nil }
+        let start = d.startOfMonth
+        if d == start { return start }
+        let next = start.addingMonths(1)
+        return next <= now ? next : start
+    }
+}
+
 enum StatsEngine {
     static func items(_ vs: [Vehicle]) -> [CostItem] {
         var out: [CostItem] = []
@@ -168,27 +191,31 @@ enum StatsEngine {
         s.entryCount = inRange.count
         s.total = inRange.reduce(0) { $0 + $1.amount }
 
-        if let firstAll = all.map({ $0.date }).min() {
-            let iv = range.interval(now: now)
-            let from = max(iv.start ?? firstAll, firstAll)
-            let to = min(iv.end.addingDays(-1), now)
-            s.perMonth = s.total / Double(monthsSpan(from: from, to: max(to, from)))
+        let iv = range.interval(now: now)
+        if let firstMonth = LoggingStart.month(vehicles, now: now) {
+            let from = max(iv.start ?? firstMonth, firstMonth)
+            let to = max(min(iv.end.addingDays(-1), now), from)
+            var months = monthsSpan(from: from, to: to)
+            // A period that starts mid-month ("6M" from 22 June) touches seven calendar months but lasts six.
+            if months > 1, Calendar.current.component(.day, from: from) > 1 { months -= 1 }
+            s.perMonth = inRange.filter { $0.date >= from }.reduce(0) { $0 + $1.amount } / Double(months)
         }
 
-        var dist = 0
-        let iv = range.interval(now: now)
+        // Km of the period: the day-by-day estimate, so a reading from long before the period adds nothing to it.
+        // Per km: km and costs after the day of the first fill-up (that petrol replaced what had been burnt before it).
+        var dist = 0.0, ratedKm = 0.0, ratedCost = 0.0
         for v in vehicles {
-            let pts = v.odometerPoints.sorted { $0.date < $1.date }
-            let inside = pts.filter { range.contains($0.date, now: now) }
-            guard let top = inside.map({ $0.km }).max() else { continue }
-            var base = inside.map({ $0.km }).min() ?? top
-            if let st = iv.start, let before = pts.last(where: { $0.date < st }) { base = min(base, before.km) }
-            dist += max(0, top - base)
+            let start = LoggingStart.day(v) ?? .distantFuture
+            for (d, km) in KmStats.perDay([v]) where range.contains(d, now: now) {
+                dist += km
+                if d > start { ratedKm += km }
+            }
+            for it in items([v]) where range.contains(it.date, now: now) && Calendar.current.startOfDay(for: it.date) > start {
+                ratedCost += it.amount
+            }
         }
-        if dist > 0 {
-            s.distance = dist
-            if s.total > 0 { s.perKm = s.total / Double(dist) }
-        }
+        if dist >= 1 { s.distance = Int(dist.rounded()) }
+        if ratedKm >= 1, ratedCost > 0 { s.perKm = ratedCost / ratedKm }
         s.months = monthBuckets(items: all, range: range, spread: spread, now: now)
         s.split = split(items: inRange)
         return s
@@ -252,10 +279,11 @@ enum StatsEngine {
         return out
     }
 
-    /// Recurring yearly costs plus average variable spending times 12. Needs at least 3 months of data.
+    /// Recurring yearly costs plus average variable spending times 12. Needs at least 3 months of data, counted (like
+    /// the spending itself) from the first whole month of logging.
     static func annualEstimate(vehicles: [Vehicle], now: Date = Date()) -> (recurring: Double, variable: Double)? {
         let all = items(vehicles)
-        guard let first = all.map({ $0.date }).min() else { return nil }
+        guard let first = LoggingStart.month(vehicles, now: now) else { return nil }
         let months = monthsSpan(from: first, to: now)
         guard months >= 3 else { return nil }
         var recurring = 0.0
@@ -264,7 +292,7 @@ enum StatsEngine {
                 recurring += cat == .revisione ? last.amount / 2 : last.amount
             }
         }
-        let variable = all.filter { !$0.cat.isAnnual }.reduce(0) { $0 + $1.amount } / Double(months) * 12
+        let variable = all.filter { !$0.cat.isAnnual && $0.date >= first && $0.date <= now }.reduce(0) { $0 + $1.amount } / Double(months) * 12
         if recurring == 0 && variable == 0 { return nil }
         return (recurring, variable)
     }
@@ -392,6 +420,9 @@ struct KmBucket: Identifiable {
     let id: Date        // first day
     let end: Date       // last day
     let km: Double
+    /// Before the first whole month (or week) of logging: only an estimate from two distant readings, so it is drawn
+    /// lighter and left out of averages and records.
+    var estimated = false
 }
 
 enum KmStats {
@@ -445,12 +476,21 @@ enum KmStats {
         return out
     }
 
-    /// One bucket per month start given (oldest first).
-    static func months(vehicles: [Vehicle], starts: [Date]) -> [KmBucket] {
+    /// Every month from the first odometer reading to the current one, oldest first; at least `minCount` of them.
+    static func months(vehicles: [Vehicle], minCount: Int, now: Date = Date()) -> [KmBucket] {
         let days = perDay(vehicles)
         var sums: [Date: Double] = [:]
         for (d, km) in days { sums[d.startOfMonth, default: 0] += km }
-        return starts.map { KmBucket(id: $0, end: $0.endOfMonth, km: sums[$0] ?? 0) }
+        let current = now.startOfMonth
+        let firstReal = LoggingStart.month(vehicles, now: now)
+        let earliest = min(sums.keys.min() ?? current, current.addingMonths(1 - max(minCount, 1)))
+        var out: [KmBucket] = []
+        var m = earliest
+        while m <= current {
+            out.append(KmBucket(id: m, end: m.endOfMonth, km: sums[m] ?? 0, estimated: m < (firstReal ?? .distantPast)))
+            m = m.addingMonths(1)
+        }
+        return out
     }
 
     /// The last `count` weeks, the current one last.
@@ -459,11 +499,12 @@ enum KmStats {
         var sums: [Date: Double] = [:]
         for (d, km) in days { sums[weekStart(d), default: 0] += km }
         let thisWeek = weekStart(now)
+        let firstDay = LoggingStart.day(vehicles) ?? .distantPast
         var out: [KmBucket] = []
         var k = count - 1
         while k >= 0 {
             let s = thisWeek.addingDays(-7 * k)
-            out.append(KmBucket(id: s, end: s.addingDays(6), km: sums[s] ?? 0))
+            out.append(KmBucket(id: s, end: s.addingDays(6), km: sums[s] ?? 0, estimated: s < firstDay))
             k -= 1
         }
         return out
