@@ -2,6 +2,12 @@
 
 Newest first. Dates are 2 and 3 November 2026.
 
+## Build 35
+
+Version 1.5 (35).
+- Fixed: "Condividi" on a monthly or yearly recap did not offer "Save Image". iOS hides it when the app does not declare why it adds pictures to the photo library (`NSPhotoLibraryAddUsageDescription` in `project.yml`). It asks for permission the first time; Scoot can only add pictures, not see the others.
+- Not tested on the phone: the option in the share sheet, for a month and for the year.
+
 ## Build 34
 
 Version 1.5 (34).

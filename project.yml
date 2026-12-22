@@ -9,7 +9,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.5"
-    CURRENT_PROJECT_VERSION: "34"
+    CURRENT_PROJECT_VERSION: "35"
 targets:
   ScooterLog:
     type: application
@@ -32,6 +32,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSFaceIDUsageDescription: Sblocca Scoot con Face ID.
         NSCameraUsageDescription: Scoot usa la fotocamera per allegare foto a manutenzioni e spese.
+        # Without this iOS leaves "Save Image" out of the share sheet (recap images).
+        NSPhotoLibraryAddUsageDescription: Scoot salva nelle tue foto le immagini dei riepiloghi.
         UIApplicationShortcutItems:
           - UIApplicationShortcutItemType: com.personal.scooterlog.newfuel
             UIApplicationShortcutItemTitle: Nuovo rifornimento

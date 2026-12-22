@@ -126,7 +126,7 @@ It covers: direction (Warm Paper, light only), fonts (New York + SF Pro, allowed
 
 ## 5. Status
 
-- **Version 1.5, build 34** (22 Dec 2026): one start for every average, km of deadline payments ignored, recap notifications and Settings > Notifiche. Build 33: averages from the first fill-up, scrolling month chart, installed and confirmed. Compiles or not is shown by its GitHub run; not yet tried on the phone. Build 32 (new tabs, year recap) is installed and confirmed; its 31 December pop-up has not been seen yet. Every file referenced by the code exists; the string catalogue has English for every key.
+- **Version 1.5, build 35** (22 Dec 2026): "Save Image" in the recap share sheet. Compiles or not is shown by its GitHub run; not yet tried on the phone. Build 34: one start for every average, km of deadline payments ignored, recap notifications and Settings > Notifiche, installed and confirmed (its notifications have not been seen yet). Build 33: averages from the first fill-up, scrolling month chart, installed and confirmed. Build 32 (new tabs, year recap) is installed and confirmed; its 31 December pop-up has not been seen yet. Every file referenced by the code exists; the string catalogue has English for every key.
 - Every round listed below, up to build 31, was built and installed. CHANGELOG.md has what each build changed. Labels such as "not yet tested" or "not compiled" in those notes are history, not current status.
 - Not built: a unit-test target, a learned tank margin, Home Screen widgets, the fuel-price map, photos on fill-ups.
 - Claude still cannot compile Swift in its sandbox: only the GitHub build proves a change compiles.
