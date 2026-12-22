@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
 
-/// Settings: colour, language, alerts, Face ID, animations, haptics,
+/// Settings: colour, language, notifications, Face ID, animations, haptics,
 /// tank margin, backup (export / import) and version.
 /// Opened from the gear at the top right of Profile.
 struct SettingsView: View {
@@ -25,6 +25,8 @@ struct SettingsView: View {
     /// Days after the last export before the reminder to save a copy off the phone. 0 = never.
     @AppStorage("backupReminderDays") private var reminderDays = 30
     @State private var autoFailed = false
+    /// iOS itself is blocking the notifications (see NotificationsView).
+    @State private var notifyBlocked = false
 
     @State private var shareItem: ShareItem?
     /// The raw database for diagnostics (kept apart so it does not count as a backup).
@@ -58,6 +60,7 @@ struct SettingsView: View {
         .safeAreaInset(edge: .bottom) { Color.clear.frame(height: Space.s8 + Space.s2) }
         .screenBackground()
         .toolbar(.hidden, for: .navigationBar)
+        .onAppear { Notifier.checkBlocked { notifyBlocked = $0 } }
         .sheet(item: $shareItem) { item in
             ShareSheet(url: item.url) { completed in
                 if completed { lastBackup = Date().timeIntervalSince1970 }
@@ -117,14 +120,24 @@ struct SettingsView: View {
 
     private var switchesSection: some View {
         VStack(alignment: .leading, spacing: Space.s2) {
-            Toggle(isOn: $alerts) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Avvisi").font(AppFont.sans(17)).foregroundStyle(Theme.ink)
-                    Text("Scadenze e promemoria del backup, alle 9:00")
-                        .font(AppFont.sans(13)).foregroundStyle(Theme.muted)
+            NavigationLink { NotificationsView() } label: {
+                HStack(spacing: Space.s2) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Notifiche").font(AppFont.sans(17)).foregroundStyle(Theme.ink)
+                        Text("Scadenze, manutenzione e riepiloghi")
+                            .font(AppFont.sans(13)).foregroundStyle(Theme.muted)
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: Space.s2)
+                    Text(LocalizedStringKey(notifyBlocked ? "Bloccate" : (alerts ? "Attive" : "Spente")))
+                        .font(AppFont.sans(15)).foregroundStyle(Theme.muted)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(accent)
                 }
+                .contentShape(Rectangle())
             }
-            .toggleStyle(AccentToggleStyle())
+            .buttonStyle(PressStyle())
 
             Toggle(isOn: $faceID) {
                 VStack(alignment: .leading, spacing: 0) {

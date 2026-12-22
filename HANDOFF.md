@@ -51,6 +51,7 @@ The user took design inspiration from the app **OdoKeep** (layout, record types,
 ### Tabs and year recap (build 32, 21-22 Dec 2026)
 - **No Garage tab.** The user has one vehicle and never opened it. Its place went to Statistiche, which he found hard to reach and confusingly named ("Riepilogo" now only means the recaps). Several vehicles still work: they live in Profile, and each vehicle page has its own "In arrivo".
 - **Home stays as it is:** he likes it and does not want more on it. That is why "In arrivo" went to the vehicle page and Home only got a tappable status line. Do not move lists onto Home.
+- **Recap notifications (build 34):** one at most on the 1st at 9:00 (`Notifier.recapDue`). On 1 January the year's replaces December's, the user's choice; if the year was already watched on the 31st, or its switch is off, December's arrives. They are planned at each reschedule for the next 1st, so they follow what has been seen. A tap goes `NotificationTap` -> `QuickRoute.shared.recap` -> `RootView.takeRecapRoute`, which goes ahead of the automatic pop-ups and never closes an open form. Switching a kind off never switches the recap itself off.
 - **The year recap should be "something I look forward to all year"**: the show (ride, count-up, confetti) plays only in the pop-up, never on the page in Statistiche. December's recap comes before it, and the two never show in the same opening (his choice). The shared image is for himself, so it includes the amounts.
 
 ### Product and statistics
@@ -92,7 +93,7 @@ ScooterLog/
                   Loc.swift            string lookup outside SwiftUI Text
                   Stats.swift          totals, months, split, consumption, annual estimate
                   Upcoming.swift       upcoming deadlines and service items
-                  Notifier.swift       local notification scheduling
+                  Notifier.swift       local notification scheduling, kinds, recap taps
                   Backup.swift         JSON/CSV export, import, ShareSheet
   Views/          RootView, HomeView, VehicleDetailView, UpcomingSection, VehicleFormView,
                   EntryForms (fuel, expense, odometer), MaintenanceViews, FuelView,
@@ -106,7 +107,7 @@ ScooterLog/
 - **Refresh signal:** after any save or delete, code calls `DataSignal.fire()`. `RootView` listens and reschedules notifications.
 - **Accent:** read from `@AppStorage("accent")` in the app entry, injected as the environment value `appAccent`. Views never hard-code the accent.
 - **Language:** `@AppStorage("language")` ("it" or "en") sets the environment `locale`. **Italian text is the localisation key**: views write `Text("Attività recente")`, and the string catalogue (`Localizable.xcstrings`) holds the **English** translations. `Loc.tr(key, lang)` does lookups outside `Text`.
-- **AppStorage keys in use:** `language`, `accent`, `userName`, `selectedVehicle`, `hideChecklist`, `statRange`, `statVehicle`, `spreadAnnual`, `tankMargin`, `alerts`, `animations`, `haptics`, `lastBackup`, `faceID`.
+- **AppStorage keys in use:** `language`, `accent`, `userName`, `selectedVehicle`, `hideChecklist`, `statRange`, `statVehicle`, `spreadAnnual`, `tankMargin`, `alerts` (main notification switch), `notifyDeadlines`, `notifyMaintenance`, `notifyRoutine`, `notifyMonth`, `notifyYear`, `recapSeen`, `yearSeen`, `animations`, `haptics`, `lastBackup`, `faceID`.
 - **Assets:** `Scooter` is a PDF vector template image. Source vectors are in `design-assets/`.
 
 ---
@@ -125,7 +126,7 @@ It covers: direction (Warm Paper, light only), fonts (New York + SF Pro, allowed
 
 ## 5. Status
 
-- **Version 1.5, build 34** (22 Dec 2026): one start for every average, km of deadline payments ignored. Build 33: averages from the first fill-up, scrolling month chart, installed and confirmed. Compiles or not is shown by its GitHub run; not yet tried on the phone. Build 32 (new tabs, year recap) is installed and confirmed; its 31 December pop-up has not been seen yet. Every file referenced by the code exists; the string catalogue has English for every key.
+- **Version 1.5, build 34** (22 Dec 2026): one start for every average, km of deadline payments ignored, recap notifications and Settings > Notifiche. Build 33: averages from the first fill-up, scrolling month chart, installed and confirmed. Compiles or not is shown by its GitHub run; not yet tried on the phone. Build 32 (new tabs, year recap) is installed and confirmed; its 31 December pop-up has not been seen yet. Every file referenced by the code exists; the string catalogue has English for every key.
 - Every round listed below, up to build 31, was built and installed. CHANGELOG.md has what each build changed. Labels such as "not yet tested" or "not compiled" in those notes are history, not current status.
 - Not built: a unit-test target, a learned tank margin, Home Screen widgets, the fuel-price map, photos on fill-ups.
 - Claude still cannot compile Swift in its sandbox: only the GitHub build proves a change compiles.

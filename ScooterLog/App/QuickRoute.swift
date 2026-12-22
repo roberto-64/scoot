@@ -1,11 +1,14 @@
 import SwiftUI
 import AppIntents
+import UserNotifications
 
 /// A request from outside the app (Shortcuts, Control Center, the home-screen icon menu) to open
 /// the new-entry sheet straight on one of its forms.
 final class QuickRoute: ObservableObject {
     static let shared = QuickRoute()
     @Published var pending: NewRoute? = nil
+    /// Set by a tap on a recap's notification, until that recap has been opened.
+    @Published var recap: RecapRoute? = nil
 }
 
 // MARK: Shortcuts
@@ -49,6 +52,13 @@ enum QuickActions {
 }
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        // Before launch ends, or a tap on a notification that started the app would be lost.
+        UNUserNotificationCenter.current().delegate = NotificationTap.shared
+        return true
+    }
+
     func application(_ application: UIApplication,
                      configurationForConnecting connectingSceneSession: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {

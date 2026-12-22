@@ -30,6 +30,13 @@ struct RootView: View {
     @State private var yearShown = 0
     /// A recap (monthly or yearly) has already come up since the app was opened: the other one waits for the next open.
     @State private var recapThisOpen = false
+    /// Waits for room to open the recap whose notification was tapped.
+    @State private var routeTask: Task<Void, Never>? = nil
+    @AppStorage(NotifyKind.deadlines.key) private var notifyDeadlines = true
+    @AppStorage(NotifyKind.maintenance.key) private var notifyMaintenance = true
+    @AppStorage(NotifyKind.routine.key) private var notifyRoutine = true
+    @AppStorage(NotifyKind.month.key) private var notifyMonth = true
+    @AppStorage(NotifyKind.year.key) private var notifyYear = true
     /// Fill-up whose "last two tanks" pop-up has already been shown, and the one that was in the app when it
     /// last went to the background (the pop-up waits for the next open, not the moment of saving).
     @AppStorage("tankSeen") private var tankSeen = ""
@@ -117,14 +124,16 @@ struct RootView: View {
             }
         }
         .onChange(of: tab) { _, new in cascadeTokens[new.rawValue] += 1 }
-        .onAppear { Routine.clearOldKm(vehicles, context: context); reschedule(); takeQuickRoute(); checkWipe(); AutoBackup.runIfDue(vehicles: vehicles); checkRecap(); checkYear(); checkTank() }
+        .onAppear { Routine.clearOldKm(vehicles, context: context); askNotifications(); reschedule(); takeQuickRoute(); takeRecapRoute(); checkWipe(); AutoBackup.runIfDue(vehicles: vehicles); checkRecap(); checkYear(); checkTank() }
         .onChange(of: quick.pending) { _, _ in takeQuickRoute() }
+        .onChange(of: quick.recap) { _, _ in takeRecapRoute() }
         .onChange(of: scenePhase) { _, p in
             if p == .active {
-                reschedule(); checkWipe(); AutoBackup.runIfDue(vehicles: vehicles); checkRecap(); checkYear(); checkTank()
+                reschedule(); takeRecapRoute(); checkWipe(); AutoBackup.runIfDue(vehicles: vehicles); checkRecap(); checkYear(); checkTank()
             } else if p == .background {
                 // Really left: what waits for "the next open" may show from here on.
                 recapThisOpen = false
+                routeTask?.cancel()
                 armTank()
                 // Protect what was logged today right away (only rewrites if something changed).
                 AutoBackup.runIfDue(vehicles: vehicles)
@@ -134,6 +143,7 @@ struct RootView: View {
         }
         .onChange(of: locked) { _, nowLocked in
             if nowLocked {
+                routeTask?.cancel()
                 // Closed by the lock, not by hand: they come back after unlocking.
                 recapShown = ""
                 recapRef = nil
@@ -142,15 +152,11 @@ struct RootView: View {
                 // Closed by the lock before it was read: let it come back after unlocking.
                 if tankRecap != nil { tankRecap = nil; tankSeen = "" }
             } else {
-                checkWipe(); checkRecap(); checkYear(); checkTank()
+                askNotifications(); takeRecapRoute(); checkWipe(); checkRecap(); checkYear(); checkTank()
             }
         }
-        .onChange(of: language) { _, _ in reschedule() }
-        .onChange(of: reminderDays) { _, _ in reschedule() }
-        .onChange(of: alerts) { _, on in
-            if on { Notifier.requestAuthorization() }
-            reschedule()
-        }
+        .onChange(of: notifyState) { _, _ in reschedule() }
+        .onChange(of: alerts) { _, _ in askNotifications(); reschedule() }
         .onReceive(NotificationCenter.default.publisher(for: .dataChanged)) { _ in reschedule(); AutoBackup.markDirty() }
         // Every save, including SwiftData's own automatic ones, marks today's backup as out of date.
         .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in AutoBackup.markDirty() }
@@ -173,6 +179,63 @@ struct RootView: View {
         quick.pending = nil
         openRoute = r
         showNew = true
+    }
+
+    /// Everything outside the entries that changes what is planned: the switches, the language, a recap just seen.
+    private var notifyState: String {
+        "\(notifyDeadlines) \(notifyMaintenance) \(notifyRoutine) \(notifyMonth) \(notifyYear) "
+            + "\(language) \(reminderDays) \(recapSeen) \(yearSeen)"
+    }
+
+    /// iOS asks once per installation. Until build 33 it only happened when the switch was turned on by hand, so
+    /// a new installation (where it is already on) never asked and nothing ever arrived.
+    private func askNotifications() {
+        guard alerts, !locked, !vehicles.isEmpty else { return }
+        Notifier.requestAuthorization { reschedule() }
+    }
+
+    /// Opens the recap whose notification was tapped, ahead of whatever would have opened by itself. Behind the
+    /// Face ID lock it waits for the unlock; over a form or another sheet it waits for that to be closed, so
+    /// nothing half-written is lost. Leaving the app or locking stops the wait; it starts again on return.
+    private func takeRecapRoute() {
+        routeTask?.cancel()
+        guard quick.recap != nil, !locked else { return }
+        routeTask = Task { @MainActor in
+            // As for the others: the app must have finished appearing.
+            try? await Task.sleep(for: .seconds(0.5))
+            while !Task.isCancelled, let route = quick.recap {
+                if openRecap(route) {
+                    quick.recap = nil
+                    return
+                }
+                try? await Task.sleep(for: .seconds(0.4))
+            }
+        }
+    }
+
+    /// True when dealt with: opened, already open, or nothing left to show.
+    private func openRecap(_ route: RecapRoute) -> Bool {
+        switch route {
+        case .month(let m) where recapRef?.month == m: return true
+        case .year(let y) where yearRef?.year == y: return true
+        default: break
+        }
+        guard !showNew, recapRef == nil, yearRef == nil, tankRecap == nil, wipeAlarm == nil,
+              !FilesPicker.somethingPresented else { return false }
+        switch route {
+        case .month(let m):
+            let days = KmStats.perDay(vehicles, since: RecapStart.date)
+            guard MonthRecap.hasData(vehicles: vehicles, month: m, perDay: days) else { return true }
+            // An old notification must not put `recapSeen` back to an earlier month.
+            recapShown = m == Date().startOfMonth.addingMonths(-1) ? RecapKey.string(m) : ""
+            recapRef = RecapRef(month: m)
+        case .year(let y):
+            guard YearSummary.years(vehicles).contains(y) else { return true }
+            yearShown = y
+            yearRef = YearRef(year: y)
+        }
+        recapThisOpen = true
+        return true
     }
 
     /// If Scoot had entries when it last left the screen and now opens empty, something wiped it:
@@ -245,7 +308,9 @@ struct RootView: View {
     }
 
     private func recapClosed() {
-        if !recapShown.isEmpty { recapSeen = recapShown }
+        guard !recapShown.isEmpty else { return }
+        recapSeen = recapShown
+        Notifier.clear(.month(Date().startOfMonth.addingMonths(-1)))
     }
 
     /// The yearly recap opens by itself on 31 December, or on the first open after it (then it is about the year that
@@ -271,12 +336,14 @@ struct RootView: View {
 
     /// The Face ID lock and the missing-data alarm set `yearShown` to 0 first.
     private func yearClosed() {
+        guard yearShown > 0 else { return }
         yearSeen = max(yearSeen, yearShown)
+        Notifier.clear(.year(yearShown))
     }
 
     /// Room for a recap: no lock, no alarm, no other pop-up, form or sheet anywhere, and none shown since the app opened.
     private var nothingOpen: Bool {
-        !locked && !showNew && recapRef == nil && yearRef == nil && !recapThisOpen
+        !locked && !showNew && recapRef == nil && yearRef == nil && !recapThisOpen && quick.recap == nil
             && tankRecap == nil && wipeAlarm == nil && scenePhase != .background && !FilesPicker.somethingPresented
     }
 
@@ -293,7 +360,8 @@ struct RootView: View {
               r.key == tankArmed, r.key != tankSeen else { return }
         // A short wait so the app has finished appearing, and the monthly recap (if any) goes first.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
-            guard !locked, !showNew, recapRef == nil, yearRef == nil, tankRecap == nil, tankSeen != r.key else { return }
+            guard !locked, !showNew, recapRef == nil, yearRef == nil, quick.recap == nil,
+                  tankRecap == nil, tankSeen != r.key else { return }
             tankSeen = r.key
             withAnimation(Motion.spring) { tankRecap = r }
         }
@@ -305,7 +373,8 @@ struct RootView: View {
             let base = lastBackup > 0 ? Date(timeIntervalSince1970: lastBackup) : first.createdAt
             reminder = base.addingDays(reminderDays)
         }
-        Notifier.reschedule(vehicles: vehicles, lang: language, enabled: alerts, backupReminder: reminder)
+        Notifier.reschedule(vehicles: vehicles, lang: language, enabled: alerts, backupReminder: reminder,
+                            recapSeen: recapSeen, yearSeen: yearSeen)
     }
 }
 

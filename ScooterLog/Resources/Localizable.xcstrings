@@ -211,6 +211,16 @@
         }
       }
     },
+    "30, 7 e 1 giorno prima di un lavoro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30, 7 and 1 day before a job"
+          }
+        }
+      }
+    },
     "30, 7 e 1 giorno prima, alle 9:00": {
       "localizations": {
         "en": {
@@ -267,6 +277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "7 days"
+          }
+        }
+      }
+    },
+    "Accende o spegne tutte quelle qui sotto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns everything below on or off"
           }
         }
       }
@@ -531,6 +551,16 @@
         }
       }
     },
+    "Apri Impostazioni": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        }
+      }
+    },
     "Aria": {
       "localizations": {
         "en": {
@@ -571,12 +601,32 @@
         }
       }
     },
+    "Assicurazione, bollo e revisione, nei giorni prima": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insurance, road tax and inspection, in the days before"
+          }
+        }
+      }
+    },
     "Attivala se la spia era accesa quando hai fatto rifornimento. Serve a misurare il consumo da una spia alla successiva.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Turn it on if the light was on when you filled up. It lets the app measure consumption from one light to the next."
+          }
+        }
+      }
+    },
+    "Attive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
           }
         }
       }
@@ -727,6 +777,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Petrol: %@ · Total: %@"
+          }
+        }
+      }
+    },
+    "Bloccate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocked"
+          }
+        }
+      }
+    },
+    "Bloccate da iOS": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocked by iOS"
           }
         }
       }
@@ -1481,6 +1551,16 @@
         }
       }
     },
+    "Gomme e olio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tyres and oil"
+          }
+        }
+      }
+    },
     "Gomme gonfiate": {
       "localizations": {
         "en": {
@@ -1601,6 +1681,26 @@
         }
       }
     },
+    "Il 1° del mese, quando è pronto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the 1st of the month, when it is ready"
+          }
+        }
+      }
+    },
+    "Il 1° gennaio, al posto di quello mensile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On 1 January, instead of the monthly one"
+          }
+        }
+      }
+    },
     "Il consumo si misura da una spia della riserva alla successiva.": {
       "localizations": {
         "en": {
@@ -1711,6 +1811,26 @@
         }
       }
     },
+    "Il promemoria per esportare il backup si regola in Backup dei dati.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The reminder to export a backup is set in Data backup."
+          }
+        }
+      }
+    },
+    "Il sabato in cui toccano": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the Saturday they are due"
+          }
+        }
+      }
+    },
     "Il tuo %@": {
       "localizations": {
         "en": {
@@ -1727,6 +1847,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your %@ with %@"
+          }
+        }
+      }
+    },
+    "Il tuo %@ con %@ è pronto!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your %@ with %@ is ready!"
+          }
+        }
+      }
+    },
+    "Il tuo %@ è pronto!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your %@ is ready!"
           }
         }
       }
@@ -2431,6 +2571,16 @@
         }
       }
     },
+    "Notifiche": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
+          }
+        }
+      }
+    },
     "Nuova registrazione": {
       "localizations": {
         "en": {
@@ -2811,6 +2961,16 @@
         }
       }
     },
+    "Quali": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which ones"
+          }
+        }
+      }
+    },
     "Quantità": {
       "localizations": {
         "en": {
@@ -2967,6 +3127,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Monthly recaps"
+          }
+        }
+      }
+    },
+    "Riepilogo dell’anno": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yearly recap"
+          }
+        }
+      }
+    },
+    "Riepilogo mensile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly recap"
           }
         }
       }
@@ -3191,12 +3371,12 @@
         }
       }
     },
-    "Scadenze e promemoria del backup, alle 9:00": {
+    "Scadenze, manutenzione e riepiloghi": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deadlines and backup reminders, at 9:00"
+            "value": "Deadlines, maintenance and recaps"
           }
         }
       }
@@ -3267,6 +3447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scoot"
+          }
+        }
+      }
+    },
+    "Scoot non ha il permesso di mandare notifiche. Puoi darlo nelle impostazioni dell’iPhone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoot is not allowed to send notifications. You can allow it in the iPhone’s settings."
           }
         }
       }
@@ -3437,6 +3627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Replace"
+          }
+        }
+      }
+    },
+    "Spente": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
           }
         }
       }
